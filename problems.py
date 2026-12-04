@@ -603,7 +603,7 @@ class player:
 
 #         R = 0
 #         explore = random.randint(0,100)
-#         bestDirection = None
+#         Direction = None
 
 #         # move the snake
 #         # calculate reward
@@ -621,7 +621,7 @@ class player:
 
         
 #         #Straight Right or Left -- stores direction of largest Q value on q table
-#         DirectionString = self.Qtable[state_key].argMax(safeMoves, self) #argmax for direction
+#         Local_direction = self.Qtable[state_key].argMax(safeMoves, self) #argmax for direction
 
 
 
@@ -637,38 +637,38 @@ class player:
 #                 R = 0
 #                 god = ((choice+counter) % 3)+1
 #                 if god == 1:
-#                     bestDirection = self.LocalToGlobalDir("left")
+#                     Direction = self.LocalToGlobalDir("left")
 #                 elif god == 2:
-#                     bestDirection = self.LocalToGlobalDir("right")
+#                     Direction = self.LocalToGlobalDir("right")
 #                 elif god == 3:
-#                     bestDirection = self.LocalToGlobalDir("straight")
-#                 R = self.GetNextReward(moveSnake(snake, bestDirection)) #move snake in decided direction
+#                     Direction = self.LocalToGlobalDir("straight")
+#                 R = self.GetNextReward(moveSnake(snake, Direction)) #move snake in decided direction
 #                 #try every other number combo
 #                 if R < 0 and counter <= 4:
 
 #                     return GetRandom(counter+1, choice)
-#                 return bestDirection, R
+#                 return Direction, R
 #             print("getting random direction")
-#             bestDirection, R = GetRandom(counter,god)
+#             Direction, R = GetRandom(counter,god)
 #         else:                                           #exploit
 #             #calculate the reward -- we already know the direction, so one calculation
 #             print("getting greedy direction")
-#             if(DirectionString == "tie"):                                 #create tie breaker
-#                 bestDirection = super().getDirection()
+#             if(Local_direction == "tie"):                                 #create tie breaker
+#                 Direction = super().getDirection()
 #                 print("tie breaker")
 #             else:
-#                 # print("snake cop dir: ", self.LocalToGlobalDir(DirectionString),"unmoved head: ",  self.snakeHistory[-1][0])
+#                 # print("snake cop dir: ", self.LocalToGlobalDir(Local_direction),"unmoved head: ",  self.snakeHistory[-1][0])
 
-#                 # print("non greedy",  self.LocalToGlobalDir(DirectionString), "greedy: ", super().getDirection(), DirectionString)
-#                 # print("Qlearn moved loc", self.LocalToGlobalDir(DirectionString),"moved head: ",  moveSnake(snake, self.LocalToGlobalDir(DirectionString))[0], DirectionString)
+#                 # print("non greedy",  self.LocalToGlobalDir(Local_direction), "greedy: ", super().getDirection(), Local_direction)
+#                 # print("Qlearn moved loc", self.LocalToGlobalDir(Local_direction),"moved head: ",  moveSnake(snake, self.LocalToGlobalDir(Local_direction))[0], Local_direction)
 #                 # print("greedy moved loc", super().getDirection(),"moved head: ",  moveSnake(snake, super().getDirection())[0], self.GlobalToLocalDir(super().getDirection()))
-#                 bestDirection = self.LocalToGlobalDir(DirectionString)        #no tie breaker needed
-#                 # bestDirection = super().getDirection()
+#                 Direction = self.LocalToGlobalDir(Local_direction)        #no tie breaker needed
+#                 # Direction = super().getDirection()
 # # a
                 
 
 #             #calgculate total reward
-#             R = self.GetNextReward(moveSnake(snake,bestDirection))
+#             R = self.GetNextReward(moveSnake(snake,Direction))
 
 
 
@@ -676,7 +676,7 @@ class player:
 #         #     next_value = 0
 
 
-#         # bestDirectionString = self.GlobalToLocalDir(bestDirection)
+#         # Local_direction = self.GlobalToLocalDir(Direction)
 #         #ai debug print start
 #         # if -10 in (
 #         #     DeadlyDirections.left,
@@ -684,7 +684,7 @@ class player:
 #         #     DeadlyDirections.straight,
 #         # ) or R < 0:
 #         #     q_values = self.Qtable[state_key]
-#         #     predicted_head = moveSnake(snake, bestDirection)[0]
+#         #     predicted_head = moveSnake(snake, Direction)[0]
 #         #     mode = "explore" if explore < EPSILON else "exploit"
 #         #     print(
 #         #         "[Q decision]",
@@ -694,22 +694,22 @@ class player:
 #         #         f"R:{DeadlyDirections.right},S:{DeadlyDirections.straight})",
 #         #         f"q=(L:{q_values.left},R:{q_values.right},"
 #         #         f"S:{q_values.straight})",
-#         #         f"mode={mode} chosen={bestDirectionString}->{bestDirection} "
+#         #         f"mode={mode} chosen={Local_direction}->{Direction} "
 #         #         f"predicted_head={predicted_head} reward={R}",
 #         #     )
 #         #     #ai debug print end
-#         bestDirectionString = self.GlobalToLocalDir(bestDirection)
+#         Local_direction = self.GlobalToLocalDir(Direction)
 
 #         # Previous update (uncomment to restore the prior Q update):
 #         # Qpi = self.GetStateValue(snake)
 #         # Vprime = max(actionValue.left, actionValue.right, actionValue.straight)
 #         # Qpi = Qpi + learningRate * (R + gama * Vprime - Qpi)
 #         # LearningStep = self.Qtable[state_key]
-#         # if bestDirectionString == "right":
+#         # if Local_direction == "right":
 #         #     LearningStep.right = Qpi
-#         # elif bestDirectionString == "left":
+#         # elif Local_direction == "left":
 #         #     LearningStep.left = Qpi
-#         # elif bestDirectionString == "straight":
+#         # elif Local_direction == "straight":
 #         #     LearningStep.straight = Qpi
 #         # self.Qtable[state_key] = LearningStep
 
@@ -721,43 +721,43 @@ class player:
 
 #         #update the Qtable in direction chosen
 #         # LearningStep = self.Qtable[state_key]
-#         if bestDirectionString == "right":
+#         if Local_direction == "right":
 #             self.Qtable[state_key].right = Qpi.right + learningRate * (R + gama * actionValue.right - Qpi.right)
-#         elif bestDirectionString == "left":
+#         elif Local_direction == "left":
 #             self.Qtable[state_key].left = Qpi.left + learningRate * (R + gama * actionValue.left - Qpi.left)
-#         elif bestDirectionString == "straight":
+#         elif Local_direction == "straight":
 #             self.Qtable[state_key].straight = Qpi.straight+ learningRate * (R + gama * actionValue.straight - Qpi.straight)
         
 
 
 
-#         # bestDirectionString = self.GlobalToLocalDir(bestDirection)
+#         # Local_direction = self.GlobalToLocalDir(Direction)
 #         # # LearningStep = self.Qtable[state_key]
-#         # if bestDirectionString == "right": 
+#         # if Local_direction == "right": 
 #         #     self.Qtable[state_key].right = self.Qtable[state_key].right + learningRate * (R + gama * actionValue.right - self.Qtable[state_key].right)
-#         # elif bestDirectionString == "left":
+#         # elif Local_direction == "left":
 #         #     self.Qtable[state_key].left = self.Qtable[state_key].left + learningRate * (R + gama * actionValue.left - self.Qtable[state_key].left)
 
-#         # elif bestDirectionString == "straight":
+#         # elif Local_direction == "straight":
 
 #         #     self.Qtable[state_key].straight = self.Qtable[state_key].straight + learningRate * (R + gama * actionValue.straight - self.Qtable[state_key].straight)
 
 #         # else:
-#         #     raise RuntimeError("there is a major error on get direction in Qlearning", bestDirectionString)
+#         #     raise RuntimeError("there is a major error on get direction in Qlearning", Local_direction)
 
 #         # if R < 0:
 #         #     next_q = 0
         
 # # 10000
 #         # # updated_q = 
-#         # if bestDirectionString == "right":
+#         # if Local_direction == "right":
             
-#         # elif bestDirectionString == "left":
-#         # elif bestDirectionString == "straight":
+#         # elif Local_direction == "left":
+#         # elif Local_direction == "straight":
 #         # else:
-#         #     raise RuntimeError("there is a major error on get direction in Qlearning", bestDirectionString)
+#         #     raise RuntimeError("there is a major error on get direction in Qlearning", Local_direction)
  
-#         return bestDirection
+#         return Direction
 
 
         
@@ -783,7 +783,6 @@ class player:
 #         # Add any end-of-game updates here (optional)
 #         super().gameOver()  # Keeps parent's score logging and resetPlayer()
 #         pass
-
 
 class Qlearning(player):
 
@@ -966,7 +965,7 @@ class Qlearning(player):
 
 
     # value of current state not needed i think. V(s) = max Q(s,a)
-    def GetStateValue(self, snake, bestDirectionString = None):#--done
+    def GetStateValue(self, snake, Local_direction = None):#--done
         # self.getKey(snake)
         Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0]))
 
@@ -975,15 +974,15 @@ class Qlearning(player):
             self.Qtable[(tuple(snake), tuple(self.appleHistory[-1]), snake[0])] =  self.__class__.SA_Pair(0,0,0)
             Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])) #
 
-        if bestDirectionString == None:
+        if Local_direction == None:
             #get the Q value 
                 #return the max value 
             return max(Q_value.right, Q_value.left, Q_value.straight) 
-        elif bestDirectionString == "right":
+        elif Local_direction == "right":
             return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).right
-        elif bestDirectionString == "left":
+        elif Local_direction == "left":
             return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).left
-        elif bestDirectionString == "straight":
+        elif Local_direction == "straight":
             return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).straight
 
 
@@ -1052,20 +1051,20 @@ class Qlearning(player):
                 R = 0
                 god = ((choice+counter) % 3)+1
                 if god == 1:
-                    bestDirection = self.LocalToGlobalDir("left")
+                    Direction = self.LocalToGlobalDir("left")
                 elif god == 2:
-                    bestDirection = self.LocalToGlobalDir("right")
+                    Direction = self.LocalToGlobalDir("right")
                 elif god == 3:
-                    bestDirection = self.LocalToGlobalDir("straight")
-                R = self.GetNextReward(moveSnake(snake, bestDirection)) #move snake in decided direction
+                    Direction = self.LocalToGlobalDir("straight")
+                R = self.GetNextReward(moveSnake(snake, Direction)) #move snake in decided direction
                 #try every other number combo
                 if R < 0 and counter <= 4:
 
                     return GetRandom(counter+1, choice)
-                return bestDirection, R
+                return Direction, R
             # print("getting random direction")
-            bestDirection, R = GetRandom(counter,god)
-            return bestDirection, R
+            Direction, R = GetRandom(counter,god)
+            return Direction, R
 
 
 
@@ -1127,6 +1126,10 @@ class Qlearning(player):
         # 1. simplify the living shit out fo this algroithm
         # 2. add a second q table to make it double q learning
 
+        # move the snake
+        # calculate reward
+        # add to the q table
+
         
         # Guard: return default direction if history is empty (first tick)
         if not self.snakeHistory or not self.snakeHistory[-1] or not self.directionHistory:
@@ -1135,110 +1138,52 @@ class Qlearning(player):
         
         #set params needed
         R = 0
-        bestDirection = None
-        snake = self.snakeHistory[-1]
+        snake = self.snakeHistory[-1]                                          #this stores the 
         state_key = (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
 
-        self.GetStateValue(snake) #populate q table if new state
-        #Straight Right or Left -- stores direction of largest Q value on q table
-        DirectionString = self.Qtable[state_key].argMax(self.GetSafeMoves(), self) #argmax for direction
-
-        # move the snake
-        # calculate reward
-        # add to the q table
-
-        # move the snake -- explore or exploit returns direction chosen
-        explore = random.randint(0,100)/100                     
-        if(explore < EPSILON):                              # explore
-            bestDirection, R = self.explore(snake)
-        else:                                               #exploit
-            #calculate the reward -- we already know the direction, so one calculation
-            if(DirectionString == "tie"):                                 #create tie breaker
-                bestDirection = super().getDirection()
-            else:
-                bestDirection = self.LocalToGlobalDir(DirectionString)        #no tie breaker needed
-
-            #calgculate total reward
-            R = self.GetNextReward(moveSnake(snake,bestDirection))
-
-    
-
-        #bestDirection is ordered pair or (x,y)
-        # bestDirectionstring -> next move = go (left right or straight)
-        bestDirectionString = self.GlobalToLocalDir(bestDirection)
-
+        
 
         # Get action and Q values 
         # Qpi = Qpi + learningRate * (R + gama * Vprime - Qpi)
         actionValue = self.GetActionValue(snake) #this is next value
-        Qpi = self.GetStateValue(snake, bestDirectionString)  #returns value of state in chosen direction (left right straight)
-        # Vprime = max(actionValue.left, actionValue.right, actionValue.straight) # takes max action value
+        Qpi = self.GetStateValue(snake, Local_direction)  ##populate q table + returns value of state in chosen direction (left right straight)
+
+
+
+        #("Left", "Right", "straight") -- stores direction of largest Q value on q table
+        Local_direction = self.Qtable[state_key].argMax(self.GetSafeMoves(), self) #("Left", "Right", "straight") -- argmax for direction
+        Direction = None                                                           # ordered pair or (x,y)        -- stores snake direction
+
+
+
+        # move the snake -- explore or exploit returns direction chosen
+        explore = random.randint(0,100)/100                     
+        if(explore < EPSILON):                              # explore
+            #get exploratory direction + new reward
+            Direction, R = self.explore(snake)
+        else:                                               #exploit
+            if(Local_direction == "tie"):                                     #create tie breaker
+                Direction = super().getDirection()
+            else:
+                Direction = self.LocalToGlobalDir(Local_direction)        #no tie breaker needed
+
+            #calgculate total reward
+            R = self.GetNextReward(moveSnake(snake,Direction))
+
+        # Local_direction -> (left right or straight) (for next move)
+        Local_direction = self.GlobalToLocalDir(Direction)
 
 
         #update the Qtable in direction chosen
         # LearningStep = self.Qtable[state_key]
+        if Local_direction == "right":
+            self.Qtable[state_key].right = Qpi + 1 * (R + GAMMA * actionValue.right - Qpi)
+        elif Local_direction == "left":
+            self.Qtable[state_key].left = Qpi + 1 * (R + GAMMA * actionValue.left - Qpi)
+        elif Local_direction == "straight":
+            self.Qtable[state_key].straight = Qpi+ 1 * (R + GAMMA * actionValue.straight - Qpi)
 
-
-        
-        learningRate = 1
-        gama = 0.9
-        print(GAMMA, "Is fucking gama")
-        if bestDirectionString == "right":
-            self.Qtable[state_key].right = Qpi + learningRate * (R + gama * actionValue.right - Qpi)
-        elif bestDirectionString == "left":
-            self.Qtable[state_key].left = Qpi + learningRate * (R + gama * actionValue.left - Qpi)
-        elif bestDirectionString == "straight":
-            self.Qtable[state_key].straight = Qpi+ learningRate * (R + gama * actionValue.straight - Qpi)
-
-
-
-        # bestDirectionString = self.GlobalToLocalDir(bestDirection)
-
-        # if bestDirectionString == "right": 
-        #     self.Qtable[state_key].right = self.Qtable[state_key].right + learningRate * (R + gama * actionValue.right - self.Qtable[state_key].right)
-        # elif bestDirectionString == "left":
-        #     self.Qtable[state_key].left = self.Qtable[state_key].left + learningRate * (R + gama * actionValue.left - self.Qtable[state_key].left)
-
-        # elif bestDirectionString == "straight":
-
-        #     self.Qtable[state_key].straight = self.Qtable[state_key].straight + learningRate * (R + gama * actionValue.straight - self.Qtable[state_key].straight)
-
-        # else:
-        #     raise RuntimeError("there is a major error on get direction in Qlearning", bestDirectionString)
-
-        
-        
-        
-        
-        
-        # # LearningStep = self.Qtable[state_key]# learning step not needed due to me using self.Qtable[state_key] insteaad such as here self.Qtable[state_key].right = Qpi + 1 * (R + GAMMA * actionValue.right - Qpi)
-        # if bestDirectionString == "right":
-        #     old_q = LearningStep.right # also equals self.Qtable[state_key].right
-        #     next_q = actionValue.right #right is slected here and added directily into the equation (R + GAMMA * actionValue.right - Qpi)
-        # elif bestDirectionString == "left":
-        #     old_q = LearningStep.left
-        #     next_q = actionValue.left
-        # elif bestDirectionString == "straight":
-        #     old_q = LearningStep.straight
-        #     next_q = actionValue.straight
-        # else:
-        #     raise RuntimeError("there is a major error on get direction in Qlearning", bestDirectionString)
-
-        # if R < 0: #this line of code does nothing because i need negative values to show it is deadly rather than a nutral move
-        #     next_q = 0 #also dont need this line
-
-        # updated_q = old_q + learningRate * (R + gama * next_q - old_q) #this line of code can be added inside of the if statemetns
-        # if bestDirectionString == "right":
-        #     LearningStep.right = updated_q # = old_q + learningRate * (R + gama * next_q - old_q) I added it directly on instead of adding it and since it was added directly, I performed this operation inside of the first set of if statements
-        # elif bestDirectionString == "left":
-        #     LearningStep.left = updated_q
-        # elif bestDirectionString == "straight":
-        #     LearningStep.straight = updated_q
-        # else:
-        #     raise RuntimeError("there is a major error on get direction in Qlearning", bestDirectionString)
- 
-        
-        return bestDirection
+        return Direction
 
         
 
@@ -1276,11 +1221,28 @@ class DoubleQlearning(player):
         self.Qtable_headToTailDistance = {} #makes a dictionary to store the q values
         self.Qtable_applePos = {} #makes a dictionary to store the q values
         self.Qtable_snakePos = {} #makes a dictionary to store the q values
+        self.HeadToTailDistance = []  #stores distance between head and tail of the snake 
         # modified to work with q table
 
+
+
+    def GetHeadToTailDistance(self,snake):      
+        head = snake[0]
+        tail = snake[-1]
+        # snake = (snake[0]+direction[0], snake[1]+direction[1])
+        # return abs(abs(snake[0]-apple[0])**2 + abs(snake[1]-apple[1])**2)
+        if self.norm == "L1":
+            return abs(abs(head[0] - tail[0]) +  abs(head[1] - tail[1]))
+        elif self.norm == "L2":
+            return abs(abs(head[0]-tail[0])**2 + abs(head[1]-tail[1])**2)
+        else:
+            return max(abs(head[0] - tail[0]), abs(head[1] - tail[1]))
+
+    #added head to tail distance    
     def addStats(self, snake, apple, stepCount, score, direction):
         # super().addStats(snake, apple, stepCount, score, direction)
         super().addStats(snake, apple, stepCount, score, direction)
+        self.HeadToTailDistance.append(self.GetHeadToTailDistance(snake))
 
 
 
@@ -1370,10 +1332,7 @@ class DoubleQlearning(player):
         #             # return selfClass.GlobalToLocalDir(super(Qlearning, selfClass).getDirection())
         #             return random.choice(tied_directions)                                                             
 
-    #for AI, a potential bug in the future = 2 state look ahead with new apple returns old apple location unless i patch key function
-    def getKey(self, snake):
-        return (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
-    
+
     # tells the agent if direction is left right or straight
     def GlobalToLocalDir(self, newDirection):
         if not self.directionHistory:
@@ -1438,25 +1397,30 @@ class DoubleQlearning(player):
 
 
     # value of current state not needed i think. V(s) = max Q(s,a)
-    def GetStateValue(self, snake, bestDirectionString = None):#--done
+    def GetStateValue(self, snake, Local_direction = None):#--done
         # self.getKey(snake)
         Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0]))
+        Q_ValueheadToTailDistance = self.Qtable_headToTailDistance.get((self.GetHeadToTailDistance(snake), self.scoreHistory[-1]))
 
         #if it is a new state, (None) and populate Q table
         if(Q_value == None):
             self.Qtable[(tuple(snake), tuple(self.appleHistory[-1]), snake[0])] =  self.__class__.SA_Pair(0,0,0)
             Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])) #
+            
+        if(Q_ValueheadToTailDistance == None):
+           self.Qtable_headToTailDistance[(self.GetHeadToTailDistance(snake), self.scoreHistory[-1])] = self.__class__.SA_Pair(0,0,0)
+           Q_ValueheadToTailDistance = self.Qtable_headToTailDistance.get((self.GetHeadToTailDistance(snake), self.scoreHistory[-1]))
 
-        if bestDirectionString == None:
+        if Local_direction == None:
             #get the Q value 
                 #return the max value 
-            return max(Q_value.right, Q_value.left, Q_value.straight) 
-        elif bestDirectionString == "right":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).right
-        elif bestDirectionString == "left":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).left
-        elif bestDirectionString == "straight":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).straight
+            return max(Q_value.right, Q_value.left, Q_value.straight), max(Q_ValueheadToTailDistance.left, Q_ValueheadToTailDistance.right,Q_ValueheadToTailDistance.straight) 
+        elif Local_direction == "right":
+            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).right, self.Qtable_headToTailDistance.get((self.GetHeadToTailDistance(snake), self.scoreHistory[-1])).right
+        elif Local_direction == "left":
+            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).left, self.Qtable_headToTailDistance.get((self.GetHeadToTailDistance(snake), self.scoreHistory[-1])).left
+        elif Local_direction == "straight":
+            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).straight, self.Qtable_headToTailDistance.get((self.GetHeadToTailDistance(snake), self.scoreHistory[-1])).straight
 
 
         # might be a bug on the returnof the function here
@@ -1524,20 +1488,20 @@ class DoubleQlearning(player):
                 R = 0
                 god = ((choice+counter) % 3)+1
                 if god == 1:
-                    bestDirection = self.LocalToGlobalDir("left")
+                    Direction = self.LocalToGlobalDir("left")
                 elif god == 2:
-                    bestDirection = self.LocalToGlobalDir("right")
+                    Direction = self.LocalToGlobalDir("right")
                 elif god == 3:
-                    bestDirection = self.LocalToGlobalDir("straight")
-                R = self.GetNextReward(moveSnake(snake, bestDirection)) #move snake in decided direction
+                    Direction = self.LocalToGlobalDir("straight")
+                R = self.GetNextReward(moveSnake(snake, Direction)) #move snake in decided direction
                 #try every other number combo
                 if R < 0 and counter <= 4:
 
                     return GetRandom(counter+1, choice)
-                return bestDirection, R
+                return Direction, R
             # print("getting random direction")
-            bestDirection, R = GetRandom(counter,god)
-            return bestDirection, R
+            Direction, R = GetRandom(counter,god)
+            return Direction, R
 
 
 
@@ -1550,16 +1514,19 @@ class DoubleQlearning(player):
         Q_Table_Right, Q_Table_Left, Q_Table_Straight = 0,0,0
 
         #Get Straight, Right, and Left
-        GoLeft = self.LocalToGlobalDir("left")
-        GoRight = self.LocalToGlobalDir("right")
-        GoStraight = self.LocalToGlobalDir("straight")
+        GoLeft, GoLeft_ht = self.LocalToGlobalDir("left")
+        GoRight, GoRight_ht = self.LocalToGlobalDir("right")
+        GoStraight, GoStraight_ht = self.LocalToGlobalDir("straight")
+
+
 
         #Get Action Values in all 3 directions    
-        Q_Table_Left = self.GetStateValue(moveSnake(snake_copy,GoLeft))
-        Q_Table_Right = self.GetStateValue(moveSnake(snake_copy, GoRight))
-        Q_Table_Straight = self.GetStateValue(moveSnake(snake_copy,GoStraight))
+        Q_Table_Left, Q_Table_Left_ht = self.GetStateValue(moveSnake(snake_copy,GoLeft))
+        Q_Table_Right , Q_Table_Right_ht= self.GetStateValue(moveSnake(snake_copy, GoRight))
+        Q_Table_Straight, Q_Table_Straight_ht = self.GetStateValue(moveSnake(snake_copy,GoStraight))
 
-        return self.__class__.SA_Pair(Q_Table_Left,Q_Table_Right,Q_Table_Straight) 
+
+        return self.__class__.SA_Pair(Q_Table_Left,Q_Table_Right,Q_Table_Straight), self.__class__.SA_Pair(Q_Table_Left_ht, Q_Table_Right_ht, Q_Table_Straight_ht) 
 
         # # what is the value of the move we just took
         # apple = self.appleHistory[-1] #get current apple location
@@ -1599,6 +1566,12 @@ class DoubleQlearning(player):
         # 1. simplify the living shit out fo this algroithm
         # 2. add a second q table to make it double q learning
 
+        # move the snake
+        # calculate reward
+        # add to the q table
+                # z=wx+b -> aproximation
+                # head to tail distance, 
+
         
         # Guard: return default direction if history is empty (first tick)
         if not self.snakeHistory or not self.snakeHistory[-1] or not self.directionHistory:
@@ -1607,60 +1580,52 @@ class DoubleQlearning(player):
         
         #set params needed
         R = 0
-        bestDirection = None
-        snake = self.snakeHistory[-1]
+        snake = self.snakeHistory[-1]                                          #this stores the 
         state_key = (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
 
-        self.GetStateValue(snake) #populate q table if new state
-        #Straight Right or Left -- stores direction of largest Q value on q table
-        DirectionString = self.Qtable[state_key].argMax(self.GetSafeMoves(), self) #argmax for direction
-
-        # move the snake
-        # calculate reward
-        # add to the q table
-
-        # move the snake -- explore or exploit returns direction chosen
-        explore = random.randint(0,100)/100                     
-        if(explore < EPSILON):                              # explore
-            bestDirection, R = self.explore(snake)
-        else:                                               #exploit
-            #calculate the reward -- we already know the direction, so one calculation
-            if(DirectionString == "tie"):                                 #create tie breaker
-                bestDirection = super().getDirection()
-            else:
-                bestDirection = self.LocalToGlobalDir(DirectionString)        #no tie breaker needed
-
-            #calgculate total reward
-            R = self.GetNextReward(moveSnake(snake,bestDirection))
-
-    
-
-        #bestDirection is ordered pair or (x,y)
-        # bestDirectionstring -> next move = go (left right or straight)
-        bestDirectionString = self.GlobalToLocalDir(bestDirection)
-
+        
 
         # Get action and Q values 
         # Qpi = Qpi + learningRate * (R + gama * Vprime - Qpi)
         actionValue = self.GetActionValue(snake) #this is next value
-        Qpi = self.GetStateValue(snake, bestDirectionString)  #returns value of state in chosen direction (left right straight)
-        # Vprime = max(actionValue.left, actionValue.right, actionValue.straight) # takes max action value
+        Qpi = self.GetStateValue(snake, Local_direction)  ##populate q table + returns value of state in chosen direction (left right straight)
+
+
+
+        #("Left", "Right", "straight") -- stores direction of largest Q value on q table
+        Local_direction = self.Qtable[state_key].argMax(self.GetSafeMoves(), self) #("Left", "Right", "straight") -- argmax for direction
+        Direction = None                                                           # ordered pair or (x,y)        -- stores snake direction
+
+
+
+        # move the snake -- explore or exploit returns direction chosen
+        explore = random.randint(0,100)/100                     
+        if(explore < EPSILON):                              # explore
+            #get exploratory direction + new reward
+            Direction, R = self.explore(snake)
+        else:                                               #exploit
+            if(Local_direction == "tie"):                                     #create tie breaker
+                Direction = super().getDirection()
+            else:
+                Direction = self.LocalToGlobalDir(Local_direction)        #no tie breaker needed
+
+            #calgculate total reward
+            R = self.GetNextReward(moveSnake(snake,Direction))
+
+        # Local_direction -> (left right or straight) (for next move)
+        Local_direction = self.GlobalToLocalDir(Direction)
 
 
         #update the Qtable in direction chosen
         # LearningStep = self.Qtable[state_key]
-
-
-        
-
-        if bestDirectionString == "right":
+        if Local_direction == "right":
             self.Qtable[state_key].right = Qpi + 1 * (R + GAMMA * actionValue.right - Qpi)
-        elif bestDirectionString == "left":
+        elif Local_direction == "left":
             self.Qtable[state_key].left = Qpi + 1 * (R + GAMMA * actionValue.left - Qpi)
-        elif bestDirectionString == "straight":
+        elif Local_direction == "straight":
             self.Qtable[state_key].straight = Qpi+ 1 * (R + GAMMA * actionValue.straight - Qpi)
 
-        return bestDirection
+        return Direction
 
         
 
@@ -2069,8 +2034,8 @@ class DoubleQlearning(player):
 
 #         R = 0
 #         explore = random.randint(0,100)
-#         bestDirection = None
-#         # DirectionString = actionValue.argMax()
+#         Direction = None
+#         # Local_direction = actionValue.argMax()
 #         if not self.directionHistory:
 #             return (0, 1)
 #         if not self.snakeHistory or not self.snakeHistory[-1]:
@@ -2081,7 +2046,7 @@ class DoubleQlearning(player):
 #             state_key = (tuple(snake), (0, 0), snake[0])
 #         if state_key not in self.Qtable:
 #             return (0, 1)
-#         DirectionString = self.Qtable[state_key].argMax()
+#         Local_direction = self.Qtable[state_key].argMax()
 
 
 
@@ -2099,30 +2064,30 @@ class DoubleQlearning(player):
 #                 R = 0
 #                 god = ((choice+counter) % 3)+1
 #                 if god == 1:
-#                     bestDirection = self.LocalToGlobalDir("left")
+#                     Direction = self.LocalToGlobalDir("left")
 #                 elif god == 2:
-#                     bestDirection = self.LocalToGlobalDir("right")
+#                     Direction = self.LocalToGlobalDir("right")
 #                 elif god == 3:
-#                     bestDirection = self.LocalToGlobalDir("straight")
-#                 R = self.GetNextReward(moveSnake(snake, bestDirection)) #move snake in decided direction
+#                     Direction = self.LocalToGlobalDir("straight")
+#                 R = self.GetNextReward(moveSnake(snake, Direction)) #move snake in decided direction
 #                 #try every other number combo
 #                 if R < 0 and counter <= 4:
 #                     return GetRandom(counter+1, choice)
-#                 return bestDirection, R
+#                 return Direction, R
 #             decision, R = GetRandom(counter,god)
 
 #         else: #exploit
 #             #calculate the reward -- we already know the direction, so one calculation
 
-#             if(DirectionString == "tie"):                                 #create tie breaker
-#                 bestDirection = super().getDirection()
+#             if(Local_direction == "tie"):                                 #create tie breaker
+#                 Direction = super().getDirection()
 #             else:
-#                 bestDirection = self.LocalToGlobalDir(DirectionString)        #no tie breaker needed
+#                 Direction = self.LocalToGlobalDir(Local_direction)        #no tie breaker needed
             
 #             #calgculate total reward
-#             R = self.GetNextReward(moveSnake(snake,bestDirection))
+#             R = self.GetNextReward(moveSnake(snake,Direction))
 
-#         #edit GlobalToLocal of the bestDirection
+#         #edit GlobalToLocal of the Direction
 #         #last step: calculate reward and step for the new state being edited
 
 #         # move the snake 
@@ -2139,52 +2104,52 @@ class DoubleQlearning(player):
 
 
 
-#         # bestDirectionString = self.GlobalToLocalDir(bestDirection)
+#         # Local_direction = self.GlobalToLocalDir(Direction)
 #         # key = (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
 #         # LearningStep = self.Qtable[key]
 
-#         # old_q = getattr(LearningStep, bestDirectionString)
-#         # next_value = getattr(actionValue, bestDirectionString)
+#         # old_q = getattr(LearningStep, Local_direction)
+#         # next_value = getattr(actionValue, Local_direction)
 
 #         # if R == -10:  # collision ends the episode
 #         #     next_value = 0
 
 #         # new_q = old_q + learningRate * (R + gama * next_value - old_q)
-#         # setattr(LearningStep, bestDirectionString, new_q)
+#         # setattr(LearningStep, Local_direction, new_q)
 
-#         bestDirectionString = self.GlobalToLocalDir(bestDirection)
+#         Local_direction = self.GlobalToLocalDir(Direction)
 #         Vprime = max(actionValue.left, actionValue.right, actionValue.straight)
 #         Qpi = Qpi + learningRate*(R+gama*Vprime-Qpi)
 #         #this solution might ignore the action value of the exploration step but does calcualte the reward for this step
 #         # Qtable.get()
 #         LearningStep = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0]))
-#         if(bestDirectionString == "right"):
+#         if(Local_direction == "right"):
 #             LearningStep.right = Qpi
-#         elif(bestDirectionString == "left"):
+#         elif(Local_direction == "left"):
 #             LearningStep.left = Qpi
-#         elif(bestDirectionString == "straight"):
+#         elif(Local_direction == "straight"):
 #             LearningStep.straight = Qpi
 #         else:
-#             raise RuntimeError("there is a major error on  get direction in Qlearning", bestDirectionString)
+#             raise RuntimeError("there is a major error on  get direction in Qlearning", Local_direction)
         
 #         #set value to learned value 
 #         self.Qtable[(tuple(snake), tuple(self.appleHistory[-1]), snake[0])] = LearningStep
         
-#         return bestDirection
+#         return Direction
 
 
         
 
 #         # update the action value
-#         # if(DirectionString == "left"):
+#         # if(Local_direction == "left"):
 #         #     left =  Qpi + learningRate*(R + gama*Qprime.left - Qpi)
 #         #     right = Qprime.right
 #         #     straight = Qprime.straight
-#         # elif(DirectionString == "right"):
+#         # elif(Local_direction == "right"):
 #         #     left =  Qprime.left
 #         #     right = Qpi + learningRate*(R + gama*Qprime.right - Qpi)
 #         #     straight = Qprime.straight
-#         # elif DirectionString == "straight":
+#         # elif Local_direction == "straight":
 #         #     right = Qprime.right
 #         #     left =  Qprime.left
 #         #     straight = Qpi + learningRate*(R + gama*Qprime.straight - Qpi)
@@ -2192,7 +2157,7 @@ class DoubleQlearning(player):
         
 #         # reward = self.__class__.SA_Pair(left,right,straight)
 #         # self.Qtable[((tuple(snake), tuple(self.appleHistory[-1]), tuple(snake[-1])))] = reward
-#         # return bestDirection 
+#         # return Direction 
         
 
 
@@ -2219,14 +2184,14 @@ class DoubleQlearning(player):
 #         # #move snake 
 #         # if(explore < 10):
 #         #         god = random.randint(1,3)
-#         #         bestDirection = super().getDirection()
+#         #         Direction = super().getDirection()
                 
 #         # else:
-#         #         if DirectionString != "tie":
-#         #             bestDirection =  self.LocalToGlobalDir(DirectionString)
-#         #             R = self.GetNextReward(moveSnake(snake, self.LocalToGlobalDir(DirectionString)))
+#         #         if Local_direction != "tie":
+#         #             Direction =  self.LocalToGlobalDir(Local_direction)
+#         #             R = self.GetNextReward(moveSnake(snake, self.LocalToGlobalDir(Local_direction)))
 #         #         else:
-#         #             bestDirection =  super().getDirection()#self.directionHistory[-1]
+#         #             Direction =  super().getDirection()#self.directionHistory[-1]
 #         #             R = self.GetNextReward(moveSnake(snake, super().getDirection()))
 
 #         # # MaxQprime = max(Qprime.left, Qprime.right, Qprime.straight)        
@@ -2238,15 +2203,15 @@ class DoubleQlearning(player):
 
     
 #                 # if reward.left >reward.straight and reward.right > reward.straight:
-#                 #     bestDirection =  self.LocalToGlobalDir("straight")
+#                 #     Direction =  self.LocalToGlobalDir("straight")
                 
 #                 # elif reward.right > reward.left and  reward.straight > reward.left:
-#                 #     bestDirection =  self.LocalToGlobalDir("left")
+#                 #     Direction =  self.LocalToGlobalDir("left")
 
 #                 # elif reward.straight > reward.right and reward.left > reward.right:
-#                 #     bestDirection =  self.LocalToGlobalDir("right")
+#                 #     Direction =  self.LocalToGlobalDir("right")
 #                 # else:
-#                 #     bestDirection =  super().getDirection()#self.directionHistory[-1]
+#                 #     Direction =  super().getDirection()#self.directionHistory[-1]
 
         
 
@@ -2904,12 +2869,12 @@ class DoubleQlearning(player):
 # #         actionValue = self.GetActionValue(snake)
 
 # #         R = 0
-# #         bestDirection = None
+# #         Direction = None
 
 # #         # Choose whether to explore or exploit
 # #         explore = random.random()
 
-# #         DirectionString = actionValue.argMax()
+# #         Local_direction = actionValue.argMax()
 
 # #         if explore < self.epsilon:
 
@@ -2923,41 +2888,41 @@ class DoubleQlearning(player):
 # #                 g = ((choice + c) % 3) + 1
 
 # #                 if g == 1:
-# #                     bestDirection = self.LocalToGlobalDir("left")
+# #                     Direction = self.LocalToGlobalDir("left")
 # #                 elif g == 2:
-# #                     bestDirection = self.LocalToGlobalDir("right")
+# #                     Direction = self.LocalToGlobalDir("right")
 # #                 else:
-# #                     bestDirection = self.LocalToGlobalDir("straight")
+# #                     Direction = self.LocalToGlobalDir("straight")
 
-# #                 R = self.GetNextReward(moveSnake(snake, bestDirection))
+# #                 R = self.GetNextReward(moveSnake(snake, Direction))
 
 # #                 if R < 0 and c < 2:
 # #                     return GetRandom(c + 1, choice)
 
-# #                 return bestDirection, R
+# #                 return Direction, R
 
-# #             bestDirection, R = GetRandom(0, god)
+# #             Direction, R = GetRandom(0, god)
 
 # #         else:
 
 # #             # EXPLOIT
-# #             if DirectionString == "tie":
-# #                 bestDirection = super().getDirection()
+# #             if Local_direction == "tie":
+# #                 Direction = super().getDirection()
 # #             else:
-# #                 bestDirection = self.LocalToGlobalDir(DirectionString)
+# #                 Direction = self.LocalToGlobalDir(Local_direction)
 
-# #             R = self.GetNextReward(moveSnake(snake, bestDirection))
+# #             R = self.GetNextReward(moveSnake(snake, Direction))
 
 # #         # Q-learning update
-# #         bestDirectionString = self.GlobalToLocalDir(bestDirection)
+# #         Local_direction = self.GlobalToLocalDir(Direction)
 
 # #         key = (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
 
 # #         LearningStep = self.Qtable[key]
 
-# #         old_q = getattr(LearningStep, bestDirectionString)
+# #         old_q = getattr(LearningStep, Local_direction)
 
-# #         next_value = getattr(actionValue, bestDirectionString)
+# #         next_value = getattr(actionValue, Local_direction)
 
 # #         # Terminal state
 # #         if R == -10:
@@ -2967,7 +2932,7 @@ class DoubleQlearning(player):
 # #             R + self.gamma * next_value - old_q
 # #         )
 
-# #         setattr(LearningStep, bestDirectionString, new_q)
+# #         setattr(LearningStep, Local_direction, new_q)
 
 # #         # EPSILON DECAY
 # #         self.epsilon = max(
@@ -2975,7 +2940,7 @@ class DoubleQlearning(player):
 # #             self.epsilon * self.epsilon_decay
 # #         )
 
-# #         return bestDirection
+# #         return Direction
 
 # #     def gameOver(self):
 # #         super().gameOver()
