@@ -19,7 +19,7 @@ What the buttons do:
 **Norm:** Allows the user to select l1,l2, or L infinity norm for snake agent. 
 Start training also resets the game board if you want to change board sizes. The hide gameplay button is also functional. 
 
-!![Q-Learning Comparison](comparisons%20in%20readme/demo2.png)
+![Q-Learning Comparison](comparisons%20in%20readme/demo2.png)
 
 ---
 
