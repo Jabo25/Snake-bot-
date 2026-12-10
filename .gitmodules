@@ -1,0 +1,3 @@
+[submodule "fly-connectome-learning"]
+	path = fly-connectome-learning
+	url = https://github.com/owevertonguedes/fly-connectome-learning.git
