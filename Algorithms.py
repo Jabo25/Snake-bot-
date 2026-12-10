@@ -4,7 +4,7 @@ import pandas as pd
 import tkinter as tk
 # import keyboard
 import time
-import algorithms as st
+import problems as st
 
 
 # pip3 install plot
@@ -52,7 +52,7 @@ gameOver = False
 
 
 #extra statistics for the snake
-agent = st.player()#make player object
+agent = st.Qlearning()#make player object
 
 
 #takes keyboard inputa and moves the snake
@@ -85,7 +85,6 @@ def moveSnake(snake_clone, dir_clone):
     return snake
 
     
-
 #this function checks for collisions which would end the game  
 def collisionCheck(snake_clone):
     global gameTotal
@@ -243,3 +242,8 @@ def reset():
 window.mainloop()
 
 stepCount = 0
+
+
+
+
+
