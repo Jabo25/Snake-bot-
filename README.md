@@ -5,7 +5,18 @@ I am creating a snake bot that uses a GUI control system with drop-down menus to
 
 ## Start Demo 
 #(algorithm selection button doesn't do anything now) 
-Should run 100 rounds of snake **(YOU DON'T NEED TO WATCH THE ENTIRE THING)**
+Should run 10,000-100,000 rounds of snake 
+
+What the buttons do:
+**New agent:** resets the graphs and selects the agent type in the menu
+**Update params:** allows the user to update hyper parameters such as epsilon, gamma, and the number of games the agent can play mid training run.
+**Generate Comparisons:** this button runs comparisons.py on a different thread allowing the user to explore the snake agent types while the long graphs are rendering and not hinder the speed of the playground
+**Replay:** Replays the game of snake in the training
+**Replay Frequency:** Interval between games shows in the replay. only This parameter only updates when a new agent is generated. 
+**replay game ##** The user can select a game number such as game 1000 and type it in the box, when replay is clicked, it will replay the entire movement history of that exact snake game
+
+**Render speed:** This is a slider that allows the user to change the speed of the replay of the game.
+**Norm:** Allows the user to select l1,l2, or L infinity norm for snake agent. 
 Start training also resets the game board if you want to change board sizes. The hide gameplay button is also functional. 
 
 ![Start demo](start_training.png)
@@ -13,11 +24,10 @@ Start training also resets the game board if you want to change board sizes. The
 
 
 ### 1. `algorithms.py`
-My game loop is a nightmare and the next big thing I'm fixing. I initially coded it in pygame before realizing I couldn't embed pygame into tkinter because pygame and tkinter both wanted to hog the main OS thread; without multithreading, the pygame loop stops tkinter from refreshing. I spent a day converting the loop to run in tkinter. However, tkinter is a bottleneck and loops slowly. I plan on converting the loops to python and having a function that animates the states of the array for me. 
+This file stores the game loop. It was originally written in pygame, then moved to Tkinter, then the Tkinter was converted to normal python loops since I needed it to run on a separate thread to be fast. This resulted in some multi-threading complications which I fixed with AI. The majority of the code is my logic, but the spinning locks I made were replaced with actual python locks and keys stop_event.is_set(). My optimization choices increased the speed of code execution by over 10x and was worth it. 
 
 ### 2. `comparisons.py`  
-I splurged and made a GUI, so comparisons.py functionality will be handled through the gui.
-
+I did make a gui, but I also have comparisons.py to conform to the requirements. The entire file in comparisons.py is vibe coded, but it runs 1 million games on each type of small snake algorithm with the exception of the fruit fly brain which I did not put in the prompt. It takes a decent amount of time to run and can be activated from the main snake window if needed. 
 ![Start demo](snake_graph.png)
 
 
@@ -28,9 +38,9 @@ This file stores the GUI of my snake game. Pressing start training starts traini
 ### 4. `problems.py`  
 Algorithm.py contains the agent object that controls the game. I wanted to set it up so that the agent had access to a bunch of game stats from the main file, and then, I could use inheritance to change the agent function. Ideally, I have the GUI spawn an agent and then pass the agent to the other file. There is a bug where when the apple is above the snake, the snake goes away from the apple before turning around and moving back towards the apple after it is made rational by running into a wall. 
 
+### 5. `fly_connectome_agent.py`  
+This file is what stores the fruit fly connectomb vibe coded portion of the project. At the moment, it appears something must have been deleted since it does not appear to do anything when I train the fruit fly on my computer.  It did work 2 weeks ago. 
+I wrote a portion about this in the project report. I am including this because I spent a day researching how the fruitfully worked and decided it would be too complicated for me to implement in the timeframe I was given. However, this prototype is pretty cool and shows that it does work. 
 
-
-
-
-###Reflection 
-If I don't have enough commits, I don't think AI would opt to try doing multithreaded programing to get embedding a game into a gui. 
+### 6. `AI_functions.txt`  
+This stores a list of every function I wrote with pure AI. I used a decent amount of AI for things since I had to rewrite code so much due to multithreading and gui bugs. I also go more in depth on this in the report and in project report. 
