@@ -1,3 +1,6 @@
+
+
+
 import threading
 import multiprocessing
 
@@ -7,8 +10,7 @@ root = tk.Tk()
 root.title("Complete Your Profile")
 root.resizable(False, False)
 
-
-
+# https://github.com/ua-ista-455/applied-nlp-fa26-pre-trained-lm-jabo25.git
 from tkinter import * 
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import (FigureCanvasTkAgg, NavigationToolbar2Tk)
@@ -58,10 +60,16 @@ finally:
 
 root.title("Complete Your Profile")
 setScreenSize = False
-Speed = tk.Scale(root, from_=0, to=42, orient = tk.HORIZONTAL)
-Speed.grid(row=6, column=1, padx=5, pady=5, sticky=tk.W)
-tk.Label(root, text="Speed:", ).grid(row=6, column=0, padx=5, pady=5, sticky=tk.W)
 
+
+
+def start_training():
+    training_thread = threading.Thread(
+        target=sn.run,
+        args=(True,)
+    )
+
+    training_thread.start()
 
 def setScreenSize():
     global startedGameLoop
@@ -73,9 +81,10 @@ def setScreenSize():
         sn.GRID_SIZE = (20,20)
     if(grid_size.get() == "Extra Large"):
         sn.GRID_SIZE = (50,50)
+    sn.agent.norm = norm.get()
 
     if epochs.get() != "":
-        sn.EPOCHS = epochs.get()
+        sn.EPOCHS = int(epochs.get())
     if Gamma.get() != "":
         sn.GAMMA = epochs.get()    
     if Epsilon.get() != "":
@@ -86,7 +95,7 @@ def setScreenSize():
     # gameOver = False
     print(startedGameLoop, "not started")
     if(not startedGameLoop):
-        sn.run(True)
+        start_training()
         startedGameLoop = True
     else:
         sn.start()
@@ -94,72 +103,477 @@ def setScreenSize():
     
 
 
+                                                                            #DROP DOWN MENU's
 
 
-# Grid size dropdown
-tk.Label( root, text="Grid size:",).grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
 
-grid_size = ttk.Combobox( root,
-    values=["Small", "Medium", "Large", "Extra Large"],
-    state="readonly",
-)
+# Grid size dropdown.                   ROW 0                         CONTROLLER NAME = 
+tk.Label( root, text="Grid size:",).grid(row=0, column=0, padx=5, pady=3, sticky=tk.W)
+grid_size = ttk.Combobox( root, values=["Small", "Medium", "Large", "Extra Large"], state="readonly",)
 grid_size.grid(row=0, column=1, padx=5, pady=5, sticky=tk.W)
+grid_size.set("Large")
 
 
-
-
-# Training Algorithm dropdown
-tk.Label(root, text="Algorithm:",).grid(row=1, column=0, padx=5, pady=5, sticky=tk.W)
-eye_color = ttk.Combobox(root, values=["Fruit Fly", "Epsilon greedy", "Q-learining", "Modified Q learning", "NN"],state="readonly",)
+# Training Algorithm dropdown.          ROW 1
+tk.Label(root, text="Algorithm:",).grid(row=1, column=0, padx=3, pady=5, sticky=tk.W)
+eye_color = ttk.Combobox(root, values=["Fruit Fly", "Epsilon greedy", "Q-learining", "Modified Q learning", "NN", "Distance Heuristic"],state="readonly",)
 eye_color.grid(row=1, column=1, padx=5, pady=5, sticky=tk.W)
+eye_color.set("Distance Heuristic")
 
-# Height entry
-tk.Label(root, text="Epsilon:", ).grid(row=2, column=0, padx=5, pady=5, sticky=tk.W)
-Epsilon = ttk.Entry(root)
-Epsilon.grid(row=2, column=1, padx=5, pady=5, sticky=tk.W)
+# norm dropdown.                         ROW 2
+tk.Label(root, text="Norm:",).grid(row=2, column=0, padx=1, pady=1, sticky=tk.W)
+norm = ttk.Combobox(root, values=["L1", "L2", "Infinity"], state="readonly")
+norm.grid(row=2, column=1, padx=1, pady=1, sticky=tk.W)
+norm.set("L2")
 
-# Epochs entry
-tk.Label(root,text="epochs:",).grid(row=3, column=0, padx=5, pady=5, sticky=tk.W)
+                                                                        # PARAM ENTRY BOXES
+
+
+# Epochs entry.                        ROW 3
+tk.Label(root,text="epochs:",).grid(row=3, column=0, padx=5, pady=3, sticky=tk.W)
 epochs = ttk.Entry(root)
-epochs.grid(row=3, column=1, padx=5, pady=5, sticky=tk.W)
+epochs.grid(row=3, column=1, padx=5, pady=3, sticky=tk.W)
+epochs.insert(0, 100)
 
-
-# gama entry
-tk.Label(root, text="Gamma:", ).grid(row=4, column=0, padx=5, pady=5, sticky=tk.W)
-Gamma = ttk.Entry(root)
-Gamma.grid(row=4, column=1, padx=5, pady=5, sticky=tk.W)
-
-# game total
-tk.Label(root, text="Game Total:", ).grid(row=5, column=0, padx=5, pady=5, sticky=tk.W)
+# game total                           ROW 4
+tk.Label(root, text="games per\n epoch:(future)", ).grid(row=4, column=0, padx=5, pady=3, sticky=tk.W)
 gameTotal = ttk.Entry(root)
-gameTotal.grid(row=5, column=1, padx=5, pady=5, sticky=tk.W)
+gameTotal.grid(row=4, column=1, padx=5, pady=3, sticky=tk.W)
 
 
-# reset buton
-reset = ttk.Button(root, text="Reset",)
-reset.grid(row=7, column=0, padx=5, pady=10, sticky=tk.W)
 
-#stop training
-stop = ttk.Button(root, text="Stop Training",)
-stop.grid(row=7, column=1, padx=5, pady=10, sticky=tk.W)
+                                                                        # Slide controls
+# Gamma.                               ROW 5
+Gamma = tk.Scale(root, from_=0.0, to=1.0,    resolution=0.01, orient = tk.HORIZONTAL)
+Gamma.grid(row=5, column=1, padx=5, pady=3, sticky=tk.W)
+Gamma.set(0.1)
+tk.Label(root, text="Gamma:", ).grid(row=5, column=0, padx=5, pady=3, sticky=tk.W)
+Gamma.grid(row=5, column=1, padx=5, pady=4, sticky=tk.W)
 
-#start training button
-start = ttk.Button(root, command=setScreenSize, text="Start Training",)
-start.grid(row=7, column=2, columnspan=2, padx=5, pady=5, sticky=tk.W)
+# Epsilon                              ROW 6
+Epsilon = tk.Scale(root, from_=0.0, to=1.0,    resolution=0.01,  orient = tk.HORIZONTAL)
+Epsilon.grid(row=6, column=1, padx=5, pady=3, sticky=tk.W)
+Epsilon.set(0.1)
+tk.Label(root, text="Epsilon:", ).grid(row=6, column=0, padx=5, pady=3, sticky=tk.W)
 
 
-#start training button
-def button():
-    setattr(sn, "show", not sn.show)
-    if(not sn.show):
-        showGame.config(text="Show Gameplay")
-    else:
-        showGame.config(text="Hide Game Play")
+# set Render Speed                      ROW 7
+Speed = tk.Scale(root, from_=0, to=100, orient = tk.HORIZONTAL)
+Speed.grid(row=7, column=1, padx=5, pady=3, sticky=tk.W)
+tk.Label(root, text="Render Speed:", ).grid(row=7, column=0, padx=3, pady=5, sticky=tk.W)
+
+                                                                #BOTTOM ROW BUTTONS HERE (ROW 8)
+def updateParams():
+    global startedGameLoop
+    if epochs.get() != "":
+        sn.EPOCHS = int(epochs.get())
+    if Gamma.get() != "":
+        sn.GAMMA = epochs.get()    
+    if Epsilon.get() != "":
+        sn.EPSILON = epochs.get()        
+    sn.SPEED = Speed.get()
+
+    sn.agent.norm = norm.get().lower()
+
+    print("Updated norm:", sn.agent.norm)
+    # gameOver = False
+
+# reset buton                        ROW 8.               #command = reset (is in the snake file)
+
+button_frame = ttk.Frame(root)
+button_frame.grid(row=7, column=2, columnspan=4, sticky=tk.W, padx=5)
+
+reset = ttk.Button(button_frame, text="Reset", command=sn.reset)
+reset.grid(row=0, column=0, padx=3, pady=5)
+
+stop = ttk.Button(button_frame, text="Update Params", command=updateParams)
+stop.grid(row=0, column=2, padx=(65,10), pady=5)
+
+
+
+start = ttk.Button(button_frame, text="Start Training", command=setScreenSize)
+start.grid(row=0, column=1, padx=3, pady=5)
+
+# showGame = ttk.Button(button_frame, text="show")
+# def replay_game(canvas):
+#     """Renders the last recorded game state to the provided Tkinter Canvas."""
+#     canvas.delete("all")  # Clear previous frame
+
+#     # Access your stored history
+#     snake_hist = sn.agent.snakeHistory
+#     apple_hist = sn.agent.appleHistory
+#     score_hist = sn.agent.scoreHistory
+
+#     if not snake_hist or not apple_hist:
+#         canvas.create_text(
+#             canvas.winfo_width() // 2,
+#             canvas.winfo_height() // 2,
+#             text="No game history to replay",
+#             font=("Arial", 12),
+#             fill="white"
+#         )
+#         return
+
+#     # Render the final state (instant)
+#     final_snake = snake_hist[-1]
+#     final_apple = apple_hist[-1]
+#     final_score = score_hist[-1] if score_hist else 0
+
+#     # Draw Apple
+#     ax, ay = final_apple
+#     size = sn.SQUARE_SIZE[0]
+#     canvas.create_rectangle(
+#         ax * size, ay * size,
+#         (ax + 1) * size, (ay + 1) * size,
+#         fill="#FF0000", outline="black"
+#     )
+
+#     # Draw Snake
+#     for seg in final_snake:
+#         sx, sy = seg
+#         canvas.create_rectangle(
+#             sx * size, sy * size,
+#             (sx + 1) * size, (sy + 1) * size,
+#             fill="#00FF00", outline="black"
+#         )
+
+#     # Update score label (if it exists in sn module)
+#     if hasattr(sn, 'label'):
+#         sn.label.config(text=f"Score: {final_score}")
+
+
+
+# showGame = ttk.Button(button_frame, text="show training", command=button)
+
+# reset = ttk.Button(root, text="Reset", command = sn.reset)
+# reset.grid(row=7, column=2, padx=1, pady=5, sticky=tk.W)
+# command=setScreenSize
+# # tk.Label(root, text="Render Speed:", ).grid(row=7, column=2, padx=3, pady=5, sticky=tk.W)
+
+
+# #stop training
+# stop = ttk.Button(root, text="update params", command = updateParams)
+# stop.grid(row=7, column=3, padx=1, pady=5, sticky=tk.W)
+
+# #start training button
+# start = ttk.Button(root, command=setScreenSize, text="Start Training",)
+# start.grid(row=7, column=4, columnspan=2, padx=1, pady=5, sticky=tk.W)
+
+
+
+def renderSnake(x,y, remove):
+    print(x,y)
+    # global  sn.color, canvas_rects, apple_rect_id, apple
+    apple = sn.apple
+
+    #evaluate for render glitch with apple generation removal. after eaten
+
     
-showGame = ttk.Button(root, text="Hide Game Play", command = button)
+   #add squares back
+    pixel_x = sn.SQUARE_SIZE[0] * x
+    pixel_y = sn.SQUARE_SIZE[1] * y
+
+    if not remove:  #EATEN keep square
+        rect_id = sn.canvas.create_rectangle(
+            pixel_x,
+            pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0],
+            pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.SNAKE_COLOR
+        )
+        sn.canvas_rects[(x, y)] = rect_id
 
 
-showGame.grid(row=7, column=4, columnspan=2, padx=5, pady=5, sticky=tk.W)
+        # apple removal
+        pixel_x = sn.SQUARE_SIZE[0] * apple[0]
+        pixel_y = sn.SQUARE_SIZE[1] * apple[1]
+        apple_rect_id = sn.canvas.create_rectangle(
+        pixel_x, pixel_y,
+        pixel_x + sn.SQUARE_SIZE[0], pixel_y + sn.SQUARE_SIZE[1],
+        fill=sn.FOOD_COLOR)
+        rect_id = sn.canvas_rects.pop((apple[0], apple[1]), None)
+
+
+    else:#DIDN'T EAT remove square
+        # pygame.draw.rect(surface, (0,0,0), rect)
+        rect_id = sn.canvas_rects.pop((x, y), None)
+        
+        #make new snake seg
+        sn.canvas.create_rectangle(
+            pixel_x,
+            pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0],
+            pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.BG_COLOR,
+            outline=sn.BG_COLOR
+        )
+        if rect_id is not None:
+            sn.canvas.delete(rect_id)
+        
+        #make apple
+        if remove:
+                        # apple removal
+            pixel_x = sn.SQUARE_SIZE[0] * apple[0]
+            pixel_y = sn.SQUARE_SIZE[1] * apple[1]
+            apple_rect_id = sn.canvas.create_rectangle(
+            pixel_x, pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0], pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.FOOD_COLOR)
+            rect_id = sn.canvas_rects.pop((apple[0], apple[1]), None)
+
+
+
+#this function runAnimation was written by AI. 
+# I wrote render snake by hand. It is not worth rewriting 
+# code to render the snake a 3rd time for a potentially temporary rendering system
+# def runAnimation(canvas, step=0, snake_state=None):
+#     agent = sn.agent
+#     frame_count = min(
+#         len(agent.snakeHistory),
+#         len(agent.appleHistory),
+#         len(agent.directionHistory),
+#     )
+
+#     if frame_count == 0:
+#         canvas.delete("all")
+#         canvas.create_text(
+#             (canvas.winfo_width() or 600) / 2,
+#             (canvas.winfo_height() or 600) / 2,
+#             text="No game history to replay",
+#             fill="white",
+#         )
+#         return
+
+#     if step >= frame_count:
+#         canvas.create_text(
+#             (canvas.winfo_width() or 600) / 2,
+#             (canvas.winfo_height() or 600) / 2,
+#             text="Replay Complete",
+#             fill="white",
+#             font=("Arial", 12),
+#         )
+#         return
+
+#     if snake_state is None:
+#         current_snake = [tuple(segment) for segment in agent.snakeHistory[step]]
+#     else:
+#         current_snake = list(snake_state)
+
+#     canvas.delete("all")
+#     sn.canvas_rects.clear()
+#     size_x, size_y = sn.SQUARE_SIZE
+
+#     apple = agent.appleHistory[step]
+#     ax, ay = apple
+#     sn.apple_rect_id = canvas.create_rectangle(
+#         ax * size_x,
+#         ay * size_y,
+#         (ax + 1) * size_x,
+#         (ay + 1) * size_y,
+#         fill=sn.FOOD_COLOR,
+#     )
+
+#     for sx, sy in current_snake:
+#         rect_id = canvas.create_rectangle(
+#             sx * size_x,
+#             sy * size_y,
+#             (sx + 1) * size_x,
+#             (sy + 1) * size_y,
+#             fill=sn.SNAKE_COLOR,
+#         )
+#         sn.canvas_rects[(sx, sy)] = rect_id
+
+#     if step + 1 < frame_count:
+#         next_apple = agent.appleHistory[step + 1]
+#         apple_changed = next_apple != apple
+#         reset = False
+#         previous_score = None
+#         next_score = None
+
+#         if len(agent.scoreHistory) > step + 1:
+#             previous_score = agent.scoreHistory[step]
+#             next_score = agent.scoreHistory[step + 1]
+#             reset = next_score < previous_score or (
+#                 apple_changed and next_score <= previous_score
+#             )
+
+#         has_step_counts = len(agent.stepsSinceLastApple) > step + 1
+#         if (
+#             not reset
+#             and has_step_counts
+#             and agent.stepsSinceLastApple[step] > 0
+#             and agent.stepsSinceLastApple[step + 1] == 0
+#             and (next_score is None or next_score <= previous_score)
+#         ):
+#             reset = True
+
+#         duplicate_start = (
+#             not apple_changed
+#             and previous_score is not None
+#             and next_score == previous_score
+#             and has_step_counts
+#             and agent.stepsSinceLastApple[step] == 0
+#             and agent.stepsSinceLastApple[step + 1] == 0
+#         )
+
+#         if reset:
+#             next_snake = [
+#                 tuple(segment) for segment in agent.snakeHistory[step + 1]
+#             ]
+#         elif duplicate_start:
+#             next_snake = current_snake
+#         else:
+#             dx, dy = agent.directionHistory[step]
+#             next_snake = [
+#                 (current_snake[0][0] + dx, current_snake[0][1] + dy)
+#             ] + current_snake
+#             if not apple_changed:
+#                 next_snake.pop()
+
+#         canvas.after(
+#             100,
+#             lambda s=step + 1, state=next_snake: runAnimation(canvas, s, state),
+#         )
+
+
+# def on_replay():
+#     runAnimation(sn.canvas, step=0, snake_state=None)
+
+#runAnimation was coded by AI. I am writing this so prof knows
+#this one uses my render snake function I coded. 
+# The old renderSnake did not use my code
+# I have to reconfigure my entire archetecture of my game to optimize for speed
+def runAnimation(canvas, step=0, snake_state=None, previous_state=None, reset_frame=False):
+    agent = sn.agent
+    frame_count = min(
+        len(agent.snakeHistory),
+        len(agent.appleHistory),
+        len(agent.directionHistory),
+    )
+
+    if frame_count == 0:
+        canvas.delete("all")
+        canvas.create_text(
+            (canvas.winfo_width() or 600) / 2,
+            (canvas.winfo_height() or 600) / 2,
+            text="No game history to replay",
+            fill="white",
+        )
+        return
+
+    if step >= frame_count:
+        canvas.create_text(
+            (canvas.winfo_width() or 600) / 2,
+            (canvas.winfo_height() or 600) / 2,
+            text="Replay Complete",
+            fill="white",
+            font=("Arial", 12),
+        )
+        return
+
+    if snake_state is None:
+        current_snake = [tuple(segment) for segment in agent.snakeHistory[step]]
+    else:
+        current_snake = list(snake_state)
+
+    saved_apple = sn.apple
+    sn.apple = agent.appleHistory[step]
+    try:
+        if step == 0 or reset_frame:
+            canvas.delete("all")
+            sn.canvas_rects.clear()
+            for sx, sy in current_snake:
+                renderSnake(sx, sy, False)
+        else:
+            sx, sy = current_snake[0]
+            renderSnake(sx, sy, False)
+            if agent.appleHistory[step] == agent.appleHistory[step - 1]:
+                tx, ty = previous_state[-1]
+                renderSnake(tx, ty, True)
+    finally:
+        sn.apple = saved_apple
+
+    if step + 1 < frame_count:
+        next_apple = agent.appleHistory[step + 1]
+        apple_changed = next_apple != agent.appleHistory[step]
+        next_reset = False
+        previous_score = None
+        next_score = None
+
+        if len(agent.scoreHistory) > step + 1:
+            previous_score = agent.scoreHistory[step]
+            next_score = agent.scoreHistory[step + 1]
+            next_reset = next_score < previous_score or (
+                apple_changed and next_score <= previous_score
+            )
+
+        has_step_counts = len(agent.stepsSinceLastApple) > step + 1
+        if (
+            not next_reset
+            and has_step_counts
+            and agent.stepsSinceLastApple[step] > 0
+            and agent.stepsSinceLastApple[step + 1] == 0
+            and (next_score is None or next_score <= previous_score)
+        ):
+            next_reset = True
+
+        duplicate_start = (
+            not apple_changed
+            and previous_score is not None
+            and next_score == previous_score
+            and has_step_counts
+            and agent.stepsSinceLastApple[step] == 0
+            and agent.stepsSinceLastApple[step + 1] == 0
+        )
+
+        if next_reset:
+            next_snake = [
+                tuple(segment) for segment in agent.snakeHistory[step + 1]
+            ]
+        elif duplicate_start:
+            next_snake = current_snake
+        else:
+            dx, dy = agent.directionHistory[step]
+            next_snake = [
+                (current_snake[0][0] + dx, current_snake[0][1] + dy)
+            ] + current_snake
+            if not apple_changed:
+                next_snake.pop()
+
+        canvas.after(
+            100,
+            lambda s=step + 1, state=next_snake, prev=current_snake, full=next_reset:
+                runAnimation(canvas, s, state, prev, full),
+        )
+
+
+def on_replay():
+    
+    # runAnimation(sn.canvas, step=0)
+    pass
+
+
+
+showGame = ttk.Button(button_frame, text="Replay", command=on_replay)
+# showGame = ttk.Button(button_frame, text="show training", command=lambda: runAnimation(sn.canvas))
+showGame.grid(row=0, column=3, padx=(80, 30), pady=5)   
+
+
+# showGame = ttk.Button(button_frame, text="show training", command=button)
+# showGame.grid(row=0, column=3, padx=(80, 30), pady=5) 
+
+
+
+
+
+
+
+# showGame = ttk.Button(button_frame, text="show training", command=button)
+# showGame.grid(row=0, column=3, padx=7, pady=5)
+# showGame = ttk.Button(root, text="Hide Game Play", command = button)
+# showGame.grid(row=7, column=5, columnspan=2, padx=1, pady=5, sticky=tk.W)
+
+
 
 
 
@@ -186,18 +600,30 @@ def plot():
     plot_frame.grid(row=0, column=4, rowspan=7, padx=20, pady=10)
 
 
-    return plot_frame
+    # return plot_frame
+    # pass
 
 
 
-plot()
-if(sn.gameOver):
-    # plot_canvas.draw_idle()
+if sn.gameTotal == 0 :
+    print("vajina") 
     plot()
+# if(sn.gameOver):
+    # plot_canvas.draw_idle()
+    # plot()
+
+
+root.mainloop()
+# t2 = threading.Thread(target=root.mainloop())
+# t2.start() 
 
 
 
-t2 = threading.Thread(target=root.mainloop())
-t2.start()
 
 
+#the plan for this:
+    # have a create new agent button
+    # the new agent button adds an agent onto a list. 
+    # the start training trains that agent. 
+    # and the stats will be handled. 
+    # for a prototype agent, what I need to do is Um,,,,
