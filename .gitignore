@@ -2,3 +2,4 @@
 __pycache__/
 
 # Add your files or folder which you want to ignore while pusing to git
+comparison_actions.csv
