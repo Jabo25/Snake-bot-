@@ -28,11 +28,20 @@ This file stores the game loop. It was originally written in pygame, then moved 
 
 ### 2. `comparisons.py`  
 I did make a gui, but I also have comparisons.py to conform to the requirements. The entire file in comparisons.py is vibe coded, but it runs 1 million games on each type of small snake algorithm with the exception of the fruit fly brain which I did not put in the prompt. It takes a decent amount of time to run and can be activated from the main snake window if needed. 
-![Start demo](snake_graph.png)
+![Greedy Baseline Comparison](comparisons%20in%20readme/comparison_results_greedy_baseline.png)
+![Modified Q-Learning Comparison](comparisons%20in%20readme/comparison_results_modified_q_learning.png)
+![Modified Q-Learning Weights Comparison](comparisons%20in%20readme/comparison_results_modified_q_learning_weights.png)
+![Q-Learning Comparison](comparisons%20in%20readme/comparison_results_q_learning.png)
+
 
 
 ### 3. `demo.py`  
 This file stores the GUI of my snake game. Pressing start training starts training. It also resets training right now. Still has some things that need adjusting, but these are quick fixes that will be separate from the main project. The biggest hurdle was setting up the GUI and embedding the graph. There is one bug that causes parts of the snake to not get animated during parts of the game, but it does not effect the physics of the game. 
+![Q-Learning Comparison](comparisons%20in%20readme/demo.png)
+
+
+
+
 
 
 ### 4. `problems.py`  
