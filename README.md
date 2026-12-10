@@ -19,7 +19,8 @@ What the buttons do:
 **Norm:** Allows the user to select l1,l2, or L infinity norm for snake agent. 
 Start training also resets the game board if you want to change board sizes. The hide gameplay button is also functional. 
 
-![Start demo](start_training.png)
+!![Q-Learning Comparison](comparisons%20in%20readme/demo2.png)
+
 ---
 
 
@@ -38,6 +39,8 @@ I did make a gui, but I also have comparisons.py to conform to the requirements.
 ### 3. `demo.py`  
 This file stores the GUI of my snake game. Pressing start training starts training. It also resets training right now. Still has some things that need adjusting, but these are quick fixes that will be separate from the main project. The biggest hurdle was setting up the GUI and embedding the graph. There is one bug that causes parts of the snake to not get animated during parts of the game, but it does not effect the physics of the game. 
 ![Q-Learning Comparison](comparisons%20in%20readme/demo.png)
+![Q-Learning Comparison](comparisons%20in%20readme/demo3.png)
+
 
 
 
