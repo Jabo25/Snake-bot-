@@ -3,10 +3,6 @@
 
 import threading
 import multiprocessing
-import queue
-import subprocess
-import sys
-from pathlib import Path
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -24,8 +20,6 @@ import time
 startedGameLoop = False #tells to start game loop vs reset game
 _game_loop_thread = None
 _game_loop_stop_event = None
-_comparison_thread = None
-_comparison_results = queue.Queue()
 
 # Keep all form fields on the left
 root.columnconfigure(0, weight=0)
@@ -69,6 +63,10 @@ root.mainloop = lambda *args, **kwargs: None
 # this try statement was also added by AI. 
 # I should research how they work. 
 # I know I had a weird bug here. 
+
+# Temporarily redirects Tkinter calls from Algorithms.py into the existing GUI.
+# Finally restores the original Tkinter functions after the import, even if it fails.
+# -- AI generated this finally and try thing, but this generatin was as a refinement of existing code when i split functionality between files
 try:
     import Algorithms as sn
 finally:
@@ -191,7 +189,7 @@ def setScreenSize(force_new_agent=False):
 
                                                                             #DROP DOWN MENU's
 
-"""Buttons are human made with the exception of 2 which were added by AI last minute"""
+"""Buttons are human made with the exception of 2 which were added by AI last minute """
 
 # Grid size dropdown.                   ROW 0                         CONTROLLER NAME = 
 tk.Label( root, text="Grid size:",).grid(row=0, column=0, padx=5, pady=3, sticky=tk.W)
@@ -1026,86 +1024,9 @@ def on_replay():
     
 #     # pass
 
-#ai generated
-def _comparison_worker():
-    project_dir = Path(__file__).resolve().parent
-    script_path = project_dir / "comparisons.py"
-    output_path = project_dir / "comparison_results.png"
-    try:
-        subprocess.run(
-            [
-                sys.executable,
-                str(script_path),
-                "--output",
-                str(output_path),
-            ],
-            cwd=project_dir,
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-    except subprocess.CalledProcessError as error:
-        details = (error.stderr or error.stdout or str(error)).strip()
-        _comparison_results.put((False, details[-1500:]))
-    except OSError as error:
-        _comparison_results.put((False, str(error)))
-    else:
-        _comparison_results.put((True, str(output_path)))
-
-#ai gnerated fu
-def _poll_comparison_result():
-    try:
-        succeeded, details = _comparison_results.get_nowait()
-    except queue.Empty:
-        if _comparison_thread is not None and _comparison_thread.is_alive():
-            root.after(250, _poll_comparison_result)
-        else:
-            comparisonButton.config(
-                text="Generate Comparisons",
-                state="normal",
-            )
-            messagebox.showerror(
-                "Comparison failed",
-                "The background comparison stopped without reporting a result.",
-            )
-        return
-
-    comparisonButton.config(text="Generate Comparisons", state="normal")
-    if succeeded:
-        messagebox.showinfo(
-            "Comparisons complete",
-            f"Per-model graphs were saved beside demo.py using this prefix:\n{details}",
-        )
-    else:
-        messagebox.showerror("Comparison failed", details)
-
-#Ai generated function
-def start_comparison_generation():
-    global _comparison_thread
-    if _comparison_thread is not None and _comparison_thread.is_alive():
-        return
-
-    comparisonButton.config(
-        text="Comparisons Running...",
-        state="disabled",
-    )
-    _comparison_thread = threading.Thread(
-        target=_comparison_worker,
-        daemon=True,
-    )
-    _comparison_thread.start()
-    root.after(250, _poll_comparison_result)
-
-
 showGame = ttk.Button(button_frame, text="Replay", command=on_replay)
 # showGame = ttk.Button(button_frame, text="show training", command=lambda: runAnimation(sn.canvas))
 showGame.grid(row=0, column=3, padx=(12, 4), pady=5)
-comparisonButton = ttk.Button(
-    button_frame,
-    text="Generate Comparisons",
-    command=start_comparison_generation,
-)
-comparisonButton.grid(row=0, column=4, padx=4, pady=5)
 
 
 
