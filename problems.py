@@ -1,1009 +1,558 @@
-#this will be renamed to assist with the player agent. 
-#through inheretence, the player object type will be modified to deal with new algorithms. 
-#the inhereted class will be an algorithm object which is going to be a player atruibute
+
+
+
 import threading
 import multiprocessing
-import pandas as pd
-import matplotlib.pyplot as plt
+
 import tkinter as tk
-from tkinter import ttk
+from tkinter import messagebox, ttk
+root = tk.Tk()
+root.title("Complete Your Profile")
+root.resizable(False, False)
+
+# https://github.com/ua-ista-455/applied-nlp-fa26-pre-trained-lm-jabo25.git
 from tkinter import * 
 from matplotlib.figure import Figure
-from matplotlib.backends.backend_tkagg import (FigureCanvasTkAgg, 
-                                               NavigationToolbar2Tk)
-import numpy as np
+from matplotlib.backends.backend_tkagg import (FigureCanvasTkAgg, NavigationToolbar2Tk)
 
-import random
-root = tk.Tk()
+import threading
+import time
+startedGameLoop = False #tells to start game loop vs reset game
+_game_loop_thread = None
+_game_loop_stop_event = None
 
-# set environment constants
-GRID_SIZE = (4,4)
-RESOLUTION = (600,600)
-SQUARE_SIZE = (RESOLUTION[0]/(GRID_SIZE[0]),RESOLUTION[1]/(GRID_SIZE[1])) #body seg size
-SPEED = 100
-EPOCHS = 100
-EPSILON = 0.1
-GAMMA = 0.9
+# Keep all form fields on the left
+root.columnconfigure(0, weight=0)
+root.columnconfigure(1, weight=0)
 
+game_frame = ttk.Frame(root)
+game_frame.grid(row=0, column=3, rowspan=7, padx=20, pady=10)
 
+# snake_copy creates its own Tk window and enters mainloop during import.
+# Route those calls into this GUI so its game canvas is embedded here.
+tk_root_factory = tk.Tk
+tk_label_factory = tk.Label
+tk_canvas_factory = tk.Canvas
+root_mainloop = root.mainloop
 
-#copies snake and moves a copy off it and returns a copy
-# this is used to check for cuture rewards. 
-def moveSnake(snake_clone1, dir_clone1):
-        snake_clone = snake_clone1.copy()
-        dir_clone = dir_clone1
+def embedded_root(*args, **kwargs):
+    return root
 
-        head = snake_clone[0]
-        tail = snake_clone[-1]
-        tail = snake_clone[-1]
-        snake_clone.pop()
-        snake_clone.insert(0, (head[0]+dir_clone[0], head[1]+dir_clone[1]))
-        return snake_clone
+def embedded_label(master=None, *args, **kwargs):
+    if master is root:
+        master = game_frame
+    return tk_label_factory(master, *args, **kwargs)
 
-
-#checks temp copy of future snake position for collisions
-def collisionCheck(snake_clone1):
-    snake_clone = snake_clone1.copy()
-    global snake
-    if(snake_clone == None):
-        snake_clone = snake
-    collision = False
-    for index, x in enumerate(snake_clone):
-        if index != 0:
-            if snake_clone[0] == x:
-                collision = True
-    if snake_clone[0][0] < 0 or snake_clone[0][0] >= GRID_SIZE[0] or snake_clone[0][1] < 0 or snake_clone[0][1] >= GRID_SIZE[1]:
-        collision = True
-
-    return collision
-
-apple = ()
+# AI canvas enbeding help
+def embedded_canvas(master=None, *args, **kwargs):
+    if master is root:
+        master = game_frame
+    return tk_canvas_factory(master, *args, **kwargs)
 
 
-#moves temp copies of snake to check future score
-def hasEaten(snake_copy, apple):
-    if snake_copy[0] == apple:
-        return True
+
+
+
+tk.Tk = embedded_root
+tk.Label = embedded_label
+tk.Canvas = embedded_canvas
+
+root.mainloop = lambda *args, **kwargs: None
+
+
+# this try statement was also added by AI. 
+# I should research how they work. 
+# I know I had a weird bug here. 
+
+# Temporarily redirects Tkinter calls from Algorithms.py into the existing GUI.
+# Finally restores the original Tkinter functions after the import, even if it fails.
+# -- AI generated this finally and try thing, but this generatin was as a refinement of existing code when i split functionality between files
+try:
+    import Algorithms as sn
+finally:
+    tk.Tk = tk_root_factory
+    tk.Label = tk_label_factory
+    tk.Canvas = tk_canvas_factory
+    root.mainloop = root_mainloop
+
+
+# Probably original title found on geeks4geeks
+root.title("Complete Your Profile")
+setScreenSize = False
+
+
+# AI refactored this because multithreading
+def start_training():
+    global _game_loop_thread, _game_loop_stop_event, startedGameLoop
+    if _game_loop_thread is not None and _game_loop_thread.is_alive():
+        return
+
+    _game_loop_stop_event = threading.Event()
+    _game_loop_thread = threading.Thread(
+        target=sn.run,
+        args=(True, _game_loop_stop_event),
+        daemon=True,
+    )
+    _game_loop_thread.start()
+    startedGameLoop = True
+
+"""my original non function:"""
+# def start_training():
+#     training_thread = threading.Thread(
+#         target=sn.run,
+#         args=(True,)
+#     )
+#     training_thread.start()
+
+
+
+
+# AI refactored this since it is threading hell. 
+def stop_training():
+    global _game_loop_thread, _game_loop_stop_event, startedGameLoop
+    if _game_loop_thread is not None and _game_loop_thread.is_alive():
+        _game_loop_stop_event.set()
+        _game_loop_thread.join(timeout=2)
+        if _game_loop_thread.is_alive():
+            messagebox.showerror(
+                "Could not stop training",
+                "The game loop did not stop safely. No state was reset.",
+            )
+            return False
+
+    _game_loop_thread = None
+    _game_loop_stop_event = None
+    startedGameLoop = False
+    return True
+
+
+# coded by me. 
+# refactored version with multithreading added to my original function with ai assistance 
+def setScreenSize(force_new_agent=False):
+    # Track training and replay state across calls
+    global startedGameLoop, pauseAnimation, replay_generation
+
+    # Stop the background training thread first so shared game state does not change mid-step;
+    # exit early if the thread could not stop safely
+    if not stop_training():
+        return
+
+    # get grid sizes 
+    if(grid_size.get() == "Small"):
+        sn.GRID_SIZE = (4,4)
+    if(grid_size.get() == "Medium"):
+        sn.GRID_SIZE = (10,10)
+    if(grid_size.get() == "Large"):
+        sn.GRID_SIZE = (20,20)
+    if(grid_size.get() == "Extra Large"):
+        sn.GRID_SIZE = (50,50)
+    sn.agent.norm = norm.get()
+
+    selected_algorithm = training_algorithm.get()
+    old_grid_size = sn.GRID_SIZE
+    old_agent = sn.agent
+    new_agent = old_agent
+   
+   
+    if selected_algorithm == "Fruit Fly":
+        new_agent = sn.st.player()
+    if selected_algorithm == "Q-learining":
+        new_agent = sn.st.DoubleQlearning()
+    if selected_algorithm == "Distance Heuristic":
+        new_agent = sn.st.Qlearning()
+
+    agent_replaced = (force_new_agent
+                      or sn.GRID_SIZE != old_grid_size
+                      or getattr(new_agent, "type", None) != getattr(old_agent, "type", None)
+                      )
+
+    # deals with multithreading things 
+    if agent_replaced:
+        sn.agent = new_agent
+        sn.score = 0
+        sn.gamesPlayed = 0
+        sn.gameTotal = 0
+        sn.apple = ()
+        sn.direction = (0, 1)
+        sn.state = False
+        sn.gameOver = False
+        sn.reset = False
+
+        # Reset the HUD label and cancel any active replay
+        sn.label.config(text="Score: 0 game total:0")
+        pauseAnimation = True
+        replay_generation += 1
+        showGame.config(text="Replay")
+
+
+    if epochs.get() != "":
+        sn.EPOCHS = int(epochs.get())
+    if Gamma.get() != "":
+        sn.GAMMA = epochs.get()    
+    if Epsilon.get() != "":
+        sn.EPSILON = epochs.get()        
+    sn.SQUARE_SIZE = (sn.RESOLUTION[0]/(sn.GRID_SIZE[0]),sn.RESOLUTION[1]/(sn.GRID_SIZE[1])) #body seg size
+    sn.snake = [(sn.GRID_SIZE[0]/2, sn.GRID_SIZE[1]/2)]
+    sn.SPEED = Speed.get()
+    # gameOver = False
+
+    # Launch (or relaunch) the background training thread
+    start_training()
+
+
+                                                                            #DROP DOWN MENU's
+
+"""Buttons are human made with the exception of 2 which were added by AI last minute """
+
+# Grid size dropdown.                   ROW 0                         CONTROLLER NAME = 
+tk.Label( root, text="Grid size:",).grid(row=0, column=0, padx=5, pady=3, sticky=tk.W)
+grid_size = ttk.Combobox( root, values=["Small", "Medium", "Large", "Extra Large"], state="readonly",)
+grid_size.grid(row=0, column=1, padx=5, pady=5, sticky=tk.W)
+grid_size.set("Large")
+
+
+# Training Algorithm dropdown.          ROW 1
+tk.Label(root, text="Algorithm:",).grid(row=1, column=0, padx=3, pady=5, sticky=tk.W)
+training_algorithm = ttk.Combobox(root, values=["Q-learining", "Double Q-learning",  "Distance Heuristic"],state="readonly",)
+training_algorithm.grid(row=1, column=1, padx=5, pady=5, sticky=tk.W)
+training_algorithm.set("Distance Heuristic")
+
+# norm dropdown.                         ROW 2
+tk.Label(root, text="Norm:",).grid(row=2, column=0, padx=1, pady=1, sticky=tk.W)
+norm = ttk.Combobox(root, values=["L1", "L2", "Infinity"], state="readonly")
+norm.grid(row=2, column=1, padx=1, pady=1, sticky=tk.W)
+norm.set("L2")
+
+                                                                        # PARAM ENTRY BOXES
+
+
+# Epochs entry.                        ROW 3
+tk.Label(root,text="epochs:",).grid(row=3, column=0, padx=5, pady=3, sticky=tk.W)
+epochs = ttk.Entry(root)
+epochs.grid(row=3, column=1, padx=5, pady=3, sticky=tk.W)
+epochs.insert(0, 100)
+
+# replay selection                    ROW 4-5
+tk.Label(root, text="Replay\n game #").grid(row=4, column=0, padx=5, pady=3, sticky=tk.W)
+gameTotal = ttk.Entry(root)
+gameTotal.grid(row=4, column=1, padx=5, pady=3, sticky=tk.W)
+tk.Label(root, text="Replay\n freqency:").grid(row=5, column=0, padx=5, pady=3, sticky=tk.W)
+replayInterval = ttk.Entry(root, width=7)
+replayInterval.grid(row=5, column=1, padx=5, pady=3, sticky=tk.W)
+replayInterval.insert(0, "10")
+pauseAnimation = True #tells which game number to animate 
+replay_generation = 0
+
+
+                                                                        # Slide controls
+# Gamma.                               ROW 6
+Gamma = tk.Scale(root, from_=0.0, to=1.0,    resolution=0.01, orient = tk.HORIZONTAL)
+Gamma.grid(row=6, column=1, padx=5, pady=3, sticky=tk.W)
+Gamma.set(0.1)
+tk.Label(root, text="Gamma:", ).grid(row=6, column=0, padx=5, pady=3, sticky=tk.W)
+Gamma.grid(row=6, column=1, padx=5, pady=4, sticky=tk.W)
+
+# Epsilon                              ROW 7
+Epsilon = tk.Scale(root, from_=0.0, to=1.0,    resolution=0.01,  orient = tk.HORIZONTAL)
+Epsilon.grid(row=7, column=1, padx=5, pady=3, sticky=tk.W)
+Epsilon.set(0.1)
+tk.Label(root, text="Epsilon:", ).grid(row=7, column=0, padx=5, pady=3, sticky=tk.W)
+
+
+# set Render Speed                      ROW 8
+Speed = tk.Scale(root, from_=10, to=100, orient = tk.HORIZONTAL)
+Speed.grid(row=8, column=1, padx=5, pady=3, sticky=tk.W)
+tk.Label(root, text="Render \n Speed:", ).grid(row=8, column=0, padx=3, pady=5, sticky=tk.W)
+
+                                                                #BOTTOM ROW BUTTONS HERE (ROW 9)
+# this function was human writtten. 
+def updateParams():
+    global startedGameLoop
+    if epochs.get() != "":
+        sn.EPOCHS = int(epochs.get())
+    if Gamma.get() != "":
+        sn.GAMMA = Gamma.get()
+        sn.st.GAMMA = sn.GAMMA
+    if Epsilon.get() != "":
+        sn.EPSILON = Epsilon.get()
+        sn.st.EPSILON = sn.EPSILON
+    sn.SPEED = Speed.get()
+
+    sn.agent.norm = norm.get().lower()
+
+    print("Updated norm:", sn.agent.norm)
+    # gameOver = False
+
+# reset buton                        ROW 8.               #command = reset (is in the snake file)
+
+button_frame = ttk.Frame(root)
+button_frame.grid(row=9, column=2, columnspan=4, sticky=tk.W, padx=5)
+
+#this was human written with AI debugging
+def reset_agent():
+    global _last_plot_len, _last_plot_agent
+
+    if not stop_training():
+        return
+    sn.reset = True
+    # Reset game state
+    sn.score = 0
+    sn.gamesPlayed = 0
+    sn.gameTotal = 0
+    sn.snake = [(sn.GRID_SIZE[0]//2, sn.GRID_SIZE[1]//2)]
+    sn.tail = sn.snake[-1]
+    sn.apple = ()
+    sn.direction = (0, 1)
+
+    raw_line.set_data([], [])
+    avg_line.set_data([], [])
+    ax.relim()
+    ax.autoscale_view()
+    _last_plot_len = 0
+    _last_plot_agent = sn.agent
+    if plot_canvas is not None:
+        plot_canvas.draw_idle()
+    setScreenSize(force_new_agent=True)
+
+
+reset = ttk.Button(button_frame, text="New Agent", command=reset_agent)
+reset.grid(row=0, column=0, padx=3, pady=5)
+
+stop = ttk.Button(button_frame, text="Update Params", command=updateParams)
+stop.grid(row=0, column=2, padx=(65,10), pady=5)
+
+start = ttk.Button(button_frame, text="Start Training", command=setScreenSize)
+start.grid(row=0, column=1, padx=3, pady=5)
+
+
+# I wrote this function in my original snake, but AI may have modified some of it 
+def renderSnake(x,y, remove):
+    print(x,y)
+    # global  sn.color, canvas_rects, apple_rect_id, apple
+    apple = sn.apple
+
+    #evaluate for render glitch with apple generation removal. after eaten
+
+    
+   #add squares back
+    pixel_x = sn.SQUARE_SIZE[0] * x
+    pixel_y = sn.SQUARE_SIZE[1] * y
+
+    if not remove:  #EATEN keep square
+        rect_id = sn.canvas.create_rectangle(
+            pixel_x,
+            pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0],
+            pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.SNAKE_COLOR
+        )
+        sn.canvas_rects[(x, y)] = rect_id
+
+
+        # apple removal
+        pixel_x = sn.SQUARE_SIZE[0] * apple[0]
+        pixel_y = sn.SQUARE_SIZE[1] * apple[1]
+        apple_rect_id = sn.canvas.create_rectangle(
+        pixel_x, pixel_y,
+        pixel_x + sn.SQUARE_SIZE[0], pixel_y + sn.SQUARE_SIZE[1],
+        fill=sn.FOOD_COLOR)
+        rect_id = sn.canvas_rects.pop((apple[0], apple[1]), None)
+
+
+    else:#DIDN'T EAT remove square
+        # pygame.draw.rect(surface, (0,0,0), rect)
+        rect_id = sn.canvas_rects.pop((x, y), None)
+        
+        #make new snake seg
+        sn.canvas.create_rectangle(
+            pixel_x,
+            pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0],
+            pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.BG_COLOR,
+            outline=sn.BG_COLOR
+        )
+        if rect_id is not None:
+            sn.canvas.delete(rect_id)
+        
+        #make apple
+        if remove:
+                        # apple removal
+            pixel_x = sn.SQUARE_SIZE[0] * apple[0]
+            pixel_y = sn.SQUARE_SIZE[1] * apple[1]
+            apple_rect_id = sn.canvas.create_rectangle(
+            pixel_x, pixel_y,
+            pixel_x + sn.SQUARE_SIZE[0], pixel_y + sn.SQUARE_SIZE[1],
+            fill=sn.FOOD_COLOR)
+            rect_id = sn.canvas_rects.pop((apple[0], apple[1]), None)
+        # root.after(0, lambda: sn.label.config(text=f"Score: {sn.score} game total:{sn.gameTotal}"))
+
+
+# this replays a specific round of snake 
+def replayGame(canvas,game, gameNumber, *args, **kwargs):
+    global pauseAnimation
+    canvas.delete("all")
+    sn.canvas_rects.clear()
+
+    # game = sn.agent.GameHistory[gameNumber - 1]  # targets a certain game
+    # snake_at_move = game["snake"][target_move_num - 1]  # index 1
+    # snake_at_move = game["snake"][target_move_num - 1]  # index 1
+    # apple_at_move = game["apple"][target_move_num - 1]  # index 1
+    # game = sn.agent.GameHistory[target_game_num - 1]  # index 2
+
+
+    for apple_position, snake_position, score in zip(game['apple'], game['snake'], game["score"]):
+                if(pauseAnimation): #stops replay
+                    break
+
+            # this tells it what games it needs to skip
+                canvas.delete("all")
+                sn.canvas_rects.clear()
+                sn.apple = tuple(apple_position) 
+
+                # render snake
+                for x, y in snake_position:
+                    renderSnake(x, y, False)
+                    # renderSnake(x, y, False)
+                    # sn.label.config(text=f"Score: {gameNumber} game total:{score}")
+                    sn.label.config(text=f"Score: {score} game total:{gameNumber}")
+                canvas.update()
+
+                # calculate the render speed 
+                delay_seconds = max(0.0, Speed.get() / 1000.0)
+                time.sleep(delay_seconds)
+                        
+                    
+# written by me 
+def runAnimation(canvas, *args, **kwargs):
+    canvas.delete("all")
+    sn.canvas_rects.clear()
+    game_interval = None
+
+    # Only runs the code if it does not cause an error
+    # Except sets the interval to 0 if there is no error
+    try:
+        user_input = replayInterval.get().strip()
+    except ValueError:
+        game_interval = 1
+
+    game_interval = int(user_input)
+    game_number_text = gameTotal.get().strip()
+
+
+    # make sure selected game exists
+    if (game_number_text != "" and 1 <= int(game_number_text) <= len(sn.agent.GameHistory)):
+        game = sn.agent.GameHistory[int(game_number_text) - 1]
+        replayGame(canvas, game, int(game_number_text))
     else:
-        return False
-    
-    # 200 at 5000 400 max 10k
+        for i, game in enumerate(sn.agent.GameHistory):
+            if((i+1) % game_interval == 0):
 
-# Player base class -- uses greedy distance heuristic
-class player: 
-    def __init__(self, agentType=None, averageScore=0, name=None):
-        self.agentType = agentType
-        self.averageScore = averageScore
-        self.finalScoreList = []
-        self.totalGames = 0
-        self.GameHistory = []
-        self.Name = name
-        self.type = "player"
+                replayGame(canvas, game, i+1)
 
-        self.df = pd.DataFrame()
 
-        self.snakeHistory = []
-        self.appleHistory = []  # Stores apple at target time step
-        self.stepsSinceLastApple = []
-        self.scoreHistory = []
-        self.stepCount = 0
-        self.directionHistory = []
-        # self.foodDistance = []
-        self.AppleList = []  # Stores apple each time it is generated
-        EPSILON = 0.3
-        self.gameTotal = 0
-        self.FinalScore = 0  # Stores apple each time it is generated
-
-        #plot related things -- old code im not testing the effect of removing 
-        self.fig, self.ax = plt.subplots(figsize=(3, 2), dpi=80)
-        (self.line,) = self.ax.plot([], [], label="Score")
-
-        # 3. Setup static labels once
-        self.ax.set_title("Score")
-        self.ax.set_xlabel("Game")
-        self.ax.set_ylabel("Score")
-        self.norm = "l1"
-        # plt.show(block=False)
-
-    # adds the stats to the history of the game which is appended to the game hisotry table later. 
-    def addStats(self, snake, apple, stepCount, score, direction):
-        # global df, snakeHistory, appleHistory, stepsSinceLastApple, score, stepCount, directionHistory, direction, snake, apple 
-        self.snakeHistory.append(list(snake))#cnanged from ai snake to list(snake)
-        self.appleHistory.append(apple)
-        self.stepsSinceLastApple.append(stepCount)
-        self.scoreHistory.append(score)
-        self.directionHistory.append(direction)
-        # self.foodDistance.append(abs(snake[0][0]-apple[0]) + abs(snake[0][1]-apple[1]))
+#the ai added features were removed
+def on_replay():
+    global pauseAnimation, replay_generation
+    if pauseAnimation == True:
+        replay_generation += 1
+        showGame.config(text="Stop Replay")
+        pauseAnimation = False
         
-    def resetPlayer(self):
-        self.snakeHistory.clear()
-        self.appleHistory.clear()
-        self.stepsSinceLastApple.clear()
-        self.scoreHistory.clear()
-        self.directionHistory.clear()
-        # self.foodDistance.clear()
+        runAnimation(
+            sn.canvas,
+            step=0,
+            generation=replay_generation,
+            game_interval=1,
+        )
 
-    # returns the distance of the snaek in l1, l2, and l2 norm
-    def getDistance(self,direction):
-        apple = self.appleHistory[-1]
-        snake = self.snakeHistory[-1][0]        
-        snake = (snake[0]+direction[0], snake[1]+direction[1])
-        if self.norm == "L1":
-            return abs(abs(snake[0] - apple[0]) +  abs(snake[1] - apple[1]))
-        elif self.norm == "L2":
-            return abs(abs(snake[0]-apple[0])**2 + abs(snake[1]-apple[1])**2)
-        else:
-            return max(abs(snake[0] - apple[0]), abs(snake[1] - apple[1]))
+    else:
+        showGame.config(text="Replay")
+        pauseAnimation = True
+        replay_generation += 1
 
-    # returns the direction the snake will move in to the algorithms.py class. 
-    def getDirection(self):
-        if not self.snakeHistory or not self.snakeHistory[-1]:
-            return (0, 1)
 
-        snake = self.snakeHistory[-1]
-        direction = self.directionHistory[-1]
-        inverseDir = (direction[0]*-1,direction[1]*-1)
-        options = []
-        InverseCase = True
-        directionList = []#[(0,1), (0,-1), (1,0), (-1,0)]
-        if(inverseDir != (0,1)):
-            snake_copy = moveSnake(snake, (0,1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,1)))
-                directionList.append((0,1))
-        if(inverseDir != (0,-1)):
-            snake_copy = moveSnake(snake, (0,-1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,-1)))
-                directionList.append((0,-1))
-        if(inverseDir != (1,0)):
-            snake_copy = moveSnake(snake, (1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((1,0)))
-                directionList.append((1,0))
-        if(inverseDir != (-1,0)):
-            snake_copy = moveSnake(snake, (-1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((-1,0)))
-                directionList.append((-1,0))
+showGame = ttk.Button(button_frame, text="Replay", command=on_replay)
+# showGame = ttk.Button(button_frame, text="show training", command=lambda: runAnimation(sn.canvas))
+showGame.grid(row=0, column=3, padx=(12, 4), pady=5)
 
-        
-        min = 99999999999999 #set man to start at infinity
-        for x,y in zip(options, directionList):
-            if min> x:
-                min = x
-                direction = y
-        if(len(options) == 0):
-            return (0,1)
-        return direction
 
 
-    # game over function with old make plot logic
-    def gameOver(self):
-        #make a plot of progress
-        #print total scores
-        #reset everything
+import matplotlib.pyplot as plt
 
-        #what types of plots:
-            # line plot
-            # histogram of the scores
-            # matplotlib.pyplot.plot(*args, scalex=True, scaley=True, data=None, **kwargs)[source]
-        # 12.5 seconds with just this if
-        if(len(self.scoreHistory) != 0):
-            self.finalScoreList.append(self.scoreHistory[-1])
+fig, ax = plt.subplots(figsize=(3.4, 3.8), dpi=80)
+(raw_line,) = ax.plot([], [], alpha=0.25, label="Raw Score")
+(avg_line,) = ax.plot([], [], linewidth=2, label="Moving Average")
 
-        # 
-        self.df = pd.DataFrame(
-                            {
-                                "snake": self.snakeHistory,
-                                "apple": self.appleHistory,
-                                "stepsSinceLastApple": self.stepsSinceLastApple,
-                                "score": self.scoreHistory,
-                                "direction": self.directionHistory
-                            }
-                        )
-        
-        self.GameHistory.append(self.df)
-       
-        self.df = pd.DataFrame()
-        self.gameTotal = self.gameTotal+1
-        self.FinalScore = 0 #set final score to 0. 
-# 18 seconds vs 15. secs--long = 26 secs vs 16 w new way
-        # self.resetPlayer()#might cause major bug later
-        # if len(self.scoreHistory) !=0:
-            # if self.gameTotal % 10 == 0:
-            # threading.Thread(target=self.makePlot).start()
-                # self.makePlot()
-            # self.makePlot()
-        # self.resetPlayer()#resets the player at the end of the game new function might be needed here
-        # else:
-            # self.fig
+ax.set_title("Learning Progress")
+ax.set_xlabel("Game")
+ax.set_ylabel("Final Score")
+ax.legend()
+fig.tight_layout()
 
-        self.resetPlayer()
+plot_canvas = None
+_last_plot_len = 0
+_last_plot_agent = None
+WINDOW_SIZE = 50
 
 
-# this class controlls Q-learning 
-class Qlearning(player):
-    # Reward (R ):                    R(x) = + or - 10 based on distance   --done
-    # State Value (V):                V(s) = max Q(s,a)  --done
-    # Action Value (Q):               Q(s,a) = E[R + γV(s')]      --done
-    # Q-Learning Update Equation:     Q(s,a) = Q(s,a) + α[R + γ  V(s) - Q(s,a)]
+def _update_plot():
+    """Poll agent scores and update the GUI plot on the Tk main thread."""
+    global _last_plot_len, _last_plot_agent
 
-    def __init__(self, agentType=None, averageScore=0, name=None):
-        super().__init__(agentType="Qlearning", averageScore=averageScore, name=name)
-        self.type = "Qlearning"
-        # Add any custom attributes you need here (e.g., tables, hyperparameters)            
-        self.Qtable = {} #makes a dictionary to store the q values
-        # modified to work with q table
+    agent = sn.agent
+    scores = list(agent.finalScoreList)
+    n = len(scores)
+    scores_changed = agent is not _last_plot_agent or n != _last_plot_len
 
-    # add stats adds the stats of current move to memory. 
-    def addStats(self, snake, apple, stepCount, score, direction):
-        super().addStats(snake, apple, stepCount, score, direction)
+    if scores_changed:
+        games = list(range(1, n + 1))
+        raw_line.set_data(games, scores)
 
-    # SA pair objects put in a list to store value of left, right, and straight move. 
-    class SA_Pair:            
-        def __init__(self, left,right,straight):
-            #Values of actions 
-            self.left = left
-            self.right = right
-            self.straight = straight
+        moving_averages = []
+        for index in range(n):
+            start = max(0, index - WINDOW_SIZE + 1)
+            moving_averages.append(
+                sum(scores[start:index + 1]) / (index - start + 1)
+            )
+        avg_line.set_data(games, moving_averages)
 
-        # returns the max q value on the SA pair.  
-        def argMax(self,safeMoves, selfClass):
-            safe_directions = [
-                direction
-                for direction in ("left", "right", "straight")
-                if direction in safeMoves
-            ]
-            if not safe_directions:
-                return "straight" 
-            max_value = max(getattr(self, direction) for direction in safe_directions)
-            best_directions = [
-                direction
-                for direction in safe_directions
-                if getattr(self, direction) == max_value
-            ]
-            return random.choice(best_directions)
+        ax.relim()
+        ax.autoscale_view()
 
-    #for AI, a potential bug in the future = 2 state look ahead with new apple returns old apple location unless i patch key function
-    def getKey(self, snake):
-        return (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
-    
-    # tells the agent if direction is left right or straight
-    def GlobalToLocalDir(self, newDirection):
-        if not self.directionHistory:
-            return "straight"
+        _last_plot_len = n
+        _last_plot_agent = agent
 
-        if(newDirection != (0,1) and newDirection != (0,-1) and newDirection != (1,0) and newDirection != (-1,0)):
-            raise ValueError("newDirection must be a valid direction tuple")
-        cur = self.directionHistory[-1]
-        if cur == newDirection:
-            return "straight"
-        if cur == (0,1):
-            if newDirection == (1,0):
-                return "right"
-            elif newDirection == (-1,0):
-                return "left"
-        elif cur == (0,-1):
-            if newDirection == (-1, 0):
-                return "right"
-            elif newDirection == (1,0):
-                return "left"
-        elif cur == (1,0):
-            if newDirection == (0, -1):
-                return "right"
-            elif newDirection == (0, 1):
-                return "left"
-        elif cur == (-1,0):
-            if newDirection == (0, 1):
-                return "right"
-            elif newDirection == (0, -1):
-                return "left"
-        return "straight"
+        if plot_canvas is not None:
+            plot_canvas.draw_idle()
 
-    # local to global direction -- for future make params always local direction
-    def LocalToGlobalDir(self, newDirection):
-        cur = self.directionHistory[-1]
-        if "straight" == newDirection:
-            return cur
-        if(newDirection != "left" and newDirection != "right"):
-            raise ValueError("newDirection must be 'left' or 'right'")
-        if cur == (0,1):
-            if newDirection == "right":
-                return (1,0)
-            elif newDirection == "left":
-                return (-1,0)
-        elif cur == (0,-1):
-            if newDirection == "right":
-                return (-1, 0)
-            elif newDirection == "left":
-                return (1,0)
-        elif cur == (1,0):
-            if newDirection == "right":
-                return (0, -1)
-            elif newDirection == "left":
-                return (0, 1)
-        elif cur == (-1,0):
-            if newDirection == "right":
-                return (0, 1)
-            elif newDirection == "left":
-                return (0, -1)
-        return cur
+    root.after(200, _update_plot)
 
+# Ok, written by me then after performance issues,
+# I rewrote this AI assisted. Moving the plot logic from the agent to the gui
+# is a complex process -- AI refactored. 
+def plot():
+    global plot_canvas
+    plot_frame = ttk.Frame(root)
+    # print("Agent scores:", sn.agent.finalScoreList) #debuging line
+    plot_canvas = FigureCanvasTkAgg(fig, master=plot_frame)
+    plot_canvas.draw()
+    plot_canvas.get_tk_widget().pack()
+    plot_frame.grid(row=0, column=4, rowspan=7, padx=20, pady=10)
+    # start polling — no dependency on problems.py 
+    root.after(200, _update_plot)
+                            
 
-    # value of current state not needed i think. V(s) = max Q(s,a)
-    def GetStateValue(self, snake, Local_direction=None):#--done
-        Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0]))
 
-        #if it is a new state, (None) and populate Q table
-        if(Q_value == None):
-            self.Qtable[(tuple(snake), tuple(self.appleHistory[-1]), snake[0])] =  self.__class__.SA_Pair(0,0,0)
-            Q_value = self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])) #
+if sn.gameTotal == 0 :
+    plot()
+# if(sn.gameOver): #this is old left over logiv from my spinning locks. 
+    # plot_canvas.draw_idle()
+    # plot()
 
-        if Local_direction == None:
-            #get the Q value 
-                #return the max value 
-            return max(Q_value.right, Q_value.left, Q_value.straight) 
-        elif Local_direction == "right":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).right
-        elif Local_direction == "left":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).left
-        elif Local_direction == "straight":
-            return self.Qtable.get((tuple(snake), tuple(self.appleHistory[-1]), snake[0])).straight
-    
-    #modified getDirection from super complex but works 100% of the time and lacks bug
-    def GetSafeMoves(self, snake = None):
-        if not self.snakeHistory or not self.snakeHistory[-1]:
-            return (0, 1)
-        if(snake == None):
-            snake = self.snakeHistory[-1]
-        direction = self.directionHistory[-1]
-        inverseDir = (direction[0]*-1,direction[1]*-1)
-        options = []
-        InverseCase = True
+root.mainloop()
 
 
-        directionList = []#[(0,1), (0,-1), (1,0), (-1,0)]
-        if(inverseDir != (0,1)):
-            snake_copy = moveSnake(snake, (0,1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,1)))
-                directionList.append((0,1))
-        if(inverseDir != (0,-1)):
-            snake_copy = moveSnake(snake, (0,-1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,-1)))
-                directionList.append((0,-1))
-        if(inverseDir != (1,0)):
-            snake_copy = moveSnake(snake, (1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((1,0)))
-                directionList.append((1,0))
-        if(inverseDir != (-1,0)):
-            snake_copy = moveSnake(snake, (-1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((-1,0)))
-                directionList.append((-1,0))
-        safeList = []
-        for x in directionList:
-            safeList.append(self.GlobalToLocalDir(x))
-        return safeList
+# t2 = threading.Thread(target=root.mainloop())
+# t2.start() 
 
-    # snake explores in safe directions only. 
-    def explore(self, snake):
-            Local_moves_allowed = self.GetSafeMoves(snake)
-            choice = None
-            if (len(Local_moves_allowed) == 0):
-                choice = "straight"
-            else:
-                choice = random.choice(Local_moves_allowed) #stores local direction list in getSafeMoves
-
-            return  self.LocalToGlobalDir(choice), self.GetNextReward(moveSnake(snake, self.LocalToGlobalDir(choice)))
-
-    # returns the action value  -- Q(s,a) = E[R + γV(s')]
-    def GetActionValue(self, snake_copy): #get the direction
-        # returns the future reward of next state
-        Q_Table_Right, Q_Table_Left, Q_Table_Straight = 0,0,0
-
-        #Get Straight, Right, and Left
-        GoLeft = self.LocalToGlobalDir("left")
-        GoRight = self.LocalToGlobalDir("right")
-        GoStraight = self.LocalToGlobalDir("straight")
-
-        #Get Action Values in all 3 directions    
-        Q_Table_Left = self.GetStateValue(moveSnake(snake_copy,GoLeft))
-        Q_Table_Right = self.GetStateValue(moveSnake(snake_copy, GoRight))
-        Q_Table_Straight = self.GetStateValue(moveSnake(snake_copy,GoStraight))
-
-        return self.__class__.SA_Pair(Q_Table_Left,Q_Table_Right,Q_Table_Straight) 
-
-    # calculates the reward after snake copy is moved. 
-    def GetNextReward(self,snake_copy):
-        apple = self.appleHistory[-1] #get current apple location
-        if hasEaten(snake_copy, apple):    #eats
-            return 10
-        elif collisionCheck(snake_copy): #death
-            return -10
-        else:
-            return 0                #doesn't eat or die
-           
-    #  Q(s,a) = Q(s,a) + α[vpi(s) - Q(s,a)]
-    # returns the direction that the snake is going to move in to algorithms.py
-    def getDirection(self):
-        #taask list:
-        # 1. simplify the living shit out fo this algroithm
-        # 2. add a second q table to make it double q learning
-
-        # move the snake
-        # calculate reward
-        # add to the q table
-
-        
-        # Guard: return default direction if history is empty (first tick) -- ai added this guard
-        if not self.snakeHistory or not self.snakeHistory[-1] or not self.directionHistory:
-            raise RuntimeError("getDirection called with empty history in qlearning if goes off remove this line from q learning or investigate")
-            return (0, 1)
-        
-        #set params needed
-        R = 0
-        snake = self.snakeHistory[-1]                                          #this stores the 
-        state_key = (tuple(snake), tuple(self.appleHistory[-1]), snake[0])
-
-        
-
-        # Get action and Q values 
-        # Qpi = Qpi + learningRate * (R + gama * Vprime - Qpi)
-        self.GetStateValue(snake)  ##populate q table + returns value of state in chosen direction (left right straight)
-
-
-
-        #("Left", "Right", "straight") -- stores direction of largest Q value on q table
-        Local_direction = self.Qtable[state_key].argMax(self.GetSafeMoves(), self) #("Left", "Right", "straight") -- argmax for direction
-        Direction = None                                                           # ordered pair or (x,y)        -- stores snake direction
-
-
-
-        # move the snake -- explore or exploit returns direction chosen
-        explore = random.randint(0,100)/100                     
-        if(explore < EPSILON):                              # explore
-            #get exploratory direction + new reward
-            Direction, R = self.explore(snake)
-        else:                                               #exploit
-            if(Local_direction == "tie"):                                     #create tie breaker
-                Direction = super().getDirection()
-            else:
-                Direction = self.LocalToGlobalDir(Local_direction)        #no tie breaker needed
-
-            #calculate total reward
-            R = self.GetNextReward(moveSnake(snake,Direction))
-
-        # Local_direction -> (left right or straight) (for next move)
-        Local_direction = self.GlobalToLocalDir(Direction)
-
-        # Qpi = Qpi + learningRate * (R + gama * Vprime - Qpi)
-        actionValue = self.GetActionValue(snake) #this is next value
-        Qpi = self.GetStateValue(snake, Local_direction)  ##populate q table + returns value of state in chosen direction (left right straight)
-
-
-
-        #update the Qtable in direction chosen
-        if Local_direction == "right":
-            self.Qtable[state_key].right = Qpi + 1 * (R + GAMMA * actionValue.right - Qpi)
-        elif Local_direction == "left":
-            self.Qtable[state_key].left = Qpi + 1 * (R + GAMMA * actionValue.left - Qpi)
-        elif Local_direction == "straight":
-            self.Qtable[state_key].straight = Qpi+ 1 * (R + GAMMA * actionValue.straight - Qpi)
-        return Direction
-
-    # end of game reset
-    def gameOver(self):
-        # Add any end-of-game updates here (optional)
-        super().gameOver()  # Keeps parent's score logging and resetPlayer()
-        pass
-
-
-# # # # #this is q learnign, but instead of 1 key per state, i do 2+ keys per state
-class DoubleQlearning(player):
-
-    # Reward (R ):                    R(x) = + or - 10 based on distance   --done
-    # State Value (V):                V(s) = max Q(s,a)  --done
-    # Action Value (Q):               Q(s,a) = E[R + γV(s')]      --done
-    # Q-Learning Update Equation:     Q(s,a) = Q(s,a) + α[R + γ  V(s) - Q(s,a)]
-
-
-    def __init__(self, agentType=None, averageScore=0, name=None):
-        super().__init__(agentType="Qlearning", averageScore=averageScore, name=name)
-        self.type = "DoubleQlearning"
-        # Add any custom attributes you need here (e.g., tables, hyperparameters)            
-
-        self.Qtable = {} #makes a dictionary to store the q values
-        
-        self.keyList = [] #this will store the key for all of the huristics on one key table rather than many
-        self.huristicWeightList = [] # stores the weight of each huristic in the reward function
-        self.canidateWeightList = []
-        self.HeadToTailDistance = []
-
-        self.weightUpdate = False
-        self.weightUpdateGameTotal = 100
-        self.weightUpdateCounter = 0
-        self.currentWeightScoreAvg = 0
-        self.canidateWeightScoreAvg = 0
-        self.weightsTested = 0
-        self.weightStepSize = 1
-        self.weightDecayRate = 0.99
-
-
-
-    # gets the distance from head to tail. 
-    # Might not change norm due to case issue I havent double checked. 
-    def GetHeadToTailDistance(self,snake):      
-        head = snake[0]
-        tail = snake[-1]
-
-        if self.norm == "L1":
-            return abs(abs(head[0] - tail[0]) +  abs(head[1] - tail[1]))
-        elif self.norm == "L2":
-            return abs(abs(head[0]-tail[0])**2 + abs(head[1]-tail[1])**2)
-        else:
-            return max(abs(head[0] - tail[0]), abs(head[1] - tail[1]))
-
-    #added head to tail distance    
-    def addStats(self, snake, apple, stepCount, score, direction):
-        super().addStats(snake, apple, stepCount, score, direction)
-        self.HeadToTailDistance.append(self.GetHeadToTailDistance(snake))
-
-
-
-
-            #data structure that stores values needed
-    
-    # stores state action pairs -- value of left right and straight move
-    class SA_Pair:     
-        def __init__(self, left,right,straight):
-            #Values of actions 
-            self.left = left
-            self.right = right
-            self.straight = straight
-
-
-    # This picks the direction that has the highest Q-value and returns it
-    def argMaxList(self, safeMoves, huristicWeightList):
-
-            # 1.  get safe directions
-            # 2.  get the max
-            # 3.  get ties
-
-            # MODS NEEDED TO WORK FOR NEW CASE
-            # 1. do this exact thing but return a maxValue list of all of the keys on the Keylist and then deal with the weighting but maybe do it in a different function tbh. 
- 
-            # get safe directions 
-            safe_directions = []
-            if "left" in safeMoves:
-                safe_directions.append("left")
-            if "right" in safeMoves:
-                safe_directions.append("right")
-            if "straight" in safeMoves:
-                safe_directions.append("straight")
-
-            if not safe_directions:
-                return "straight"
-            
-            # make sure the weights are populated with values 
-            if len(self.huristicWeightList) == 0:
-                for i in range(len(self.keyList)):
-                    self.huristicWeightList.append(1/len(self.keyList))#make every huristic weighted evenly at start
-                    huristicWeightList.append(1/len(self.keyList))#make every huristic weighted evenly at start
-                
-            # make sa pair to store direction total
-            Q_total = self.__class__.SA_Pair(0,0,0)
-
-            # get the weighted total for each direction
-            for w, key, in zip(huristicWeightList, self.keyList):
-                Q_value  = self.Qtable.get(key)
-                Q_total.right = Q_total.right + Q_value.right * w
-                Q_total.left  = Q_total.left  + Q_value.left  * w
-                Q_total.straight  = Q_total.straight  + Q_value.straight  * w
-            
-            # for key in self.keyList:
-            max_value = float("-inf")
-            # Q_value  = self.Qtable.get(key)
-
-            # collect the max direction
-            # check scores of all directions 
-            for direction in safe_directions:
-                if direction == "left":
-                    if Q_total.left > max_value:
-                        max_value = Q_total.left
-                elif direction == "right":
-                    if Q_total.right > max_value:
-                        max_value = Q_total.right
-                elif direction == "straight":
-                    if Q_total.straight > max_value:
-                        max_value = Q_total.straight
-
-            # the max function can't work here since we need to eliminate directions
-            best_directions = []
-        
-            # find ties in direction
-            for direction in safe_directions:
-                    if direction == "left" and Q_total.left == max_value:
-                        best_directions.append("left")
-                    elif direction == "right" and Q_total.right == max_value:
-                        best_directions.append("right")
-                    elif direction == "straight" and Q_total.straight == max_value:
-                        best_directions.append("straight")
-            return random.choice(best_directions) #returns the random selection of the best direction
-                                                             
-    # tells the agent if direction is left right or straight
-    def GlobalToLocalDir(self, newDirection):
-        if not self.directionHistory:
-            return "straight"
-
-        if(newDirection != (0,1) and newDirection != (0,-1) and newDirection != (1,0) and newDirection != (-1,0)):
-            raise ValueError("newDirection must be a valid direction tuple")
-        cur = self.directionHistory[-1]
-        if cur == newDirection:
-            return "straight"
-        if cur == (0,1):
-            if newDirection == (1,0):
-                return "right"
-            elif newDirection == (-1,0):
-                return "left"
-        elif cur == (0,-1):
-            if newDirection == (-1, 0):
-                return "right"
-            elif newDirection == (1,0):
-                return "left"
-        elif cur == (1,0):
-            if newDirection == (0, -1):
-                return "right"
-            elif newDirection == (0, 1):
-                return "left"
-        elif cur == (-1,0):
-            if newDirection == (0, 1):
-                return "right"
-            elif newDirection == (0, -1):
-                return "left"
-        return "straight"
-
-    # local to global direction -- for future make params always local direction
-    def LocalToGlobalDir(self, newDirection):
-        cur = self.directionHistory[-1]
-
-        if "straight" == newDirection:
-            return cur
-        if(newDirection != "left" and newDirection != "right"):
-            raise ValueError("newDirection must be 'left' or 'right'")
-        if cur == (0,1):
-            if newDirection == "right":
-                return (1,0)
-            elif newDirection == "left":
-                return (-1,0)
-        elif cur == (0,-1):
-            if newDirection == "right":
-                return (-1, 0)
-            elif newDirection == "left":
-                return (1,0)
-        elif cur == (1,0):
-            if newDirection == "right":
-                return (0, -1)
-            elif newDirection == "left":
-                return (0, 1)
-        elif cur == (-1,0):
-            if newDirection == "right":
-                return (0, 1)
-            elif newDirection == "left":
-                return (0, -1)
-        return cur
-
-
-    # value of current state not needed i think. V(s) = max Q(s,a)
-    def GetStateValue(self, snake, Local_direction = None):#--done
-        # self.getKey(snake)
-        Q_value_list = []
-        keyList = self.GetKeyList(snake)
-        for key in keyList:
-            Q_value = self.Qtable.get(key)
-
-            #if it is a new state, (None) and populate Q table
-            if(Q_value == None):
-                self.Qtable[key] =  self.__class__.SA_Pair(0,0,0)
-                Q_value = self.Qtable.get(key) #
-            if(Local_direction == None):
-                Q_value_list.append(max(Q_value.right, Q_value.left, Q_value.straight))
-            else:
-                if(Local_direction == "straight"):
-                    Q_value_list.append(Q_value.straight)
-                if(Local_direction == "right"):
-                    Q_value_list.append(Q_value.right)
-                if(Local_direction == "left"):
-                    Q_value_list.append(Q_value.left)
-        return Q_value_list
-
-    #modified getDirection from super complex but works 100% of the time and lacks bug
-    def GetSafeMoves(self):
-        # if(len(self.directionHistory) == 0):
-        #     return (0,1)
-        if not self.snakeHistory or not self.snakeHistory[-1]:
-            return (0, 1)
-
-        snake = self.snakeHistory[-1]
-        direction = self.directionHistory[-1]
-        inverseDir = (direction[0]*-1,direction[1]*-1)
-        options = []
-
-        directionList = []#[(0,1), (0,-1), (1,0), (-1,0)]
-        if(inverseDir != (0,1)):
-            snake_copy = moveSnake(snake, (0,1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,1)))
-                directionList.append((0,1))
-        if(inverseDir != (0,-1)):
-            snake_copy = moveSnake(snake, (0,-1))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((0,-1)))
-                directionList.append((0,-1))
-        if(inverseDir != (1,0)):
-            snake_copy = moveSnake(snake, (1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((1,0)))
-                directionList.append((1,0))
-        if(inverseDir != (-1,0)):
-            snake_copy = moveSnake(snake, (-1,0))
-            if(not collisionCheck(snake_copy)):
-                options.append(self.getDistance((-1,0)))
-                directionList.append((-1,0))
-        safeList = []
-        for x in directionList:
-            safeList.append(self.GlobalToLocalDir(x))
-        return safeList
-
-    # Picks random and safe move available or straight if none are available. 
-    def explore(self, snake):
-            safe_move_list = self.GetSafeMoves()
-            if(len(safe_move_list)) == 0:
-                local_direction = "straight"
-            else:
-                local_direction = random.choice(safe_move_list)
-
-            Direction = self.LocalToGlobalDir(local_direction)
-            R = self.GetNextReward(moveSnake(snake, Direction)) #move snake in decided direction
-            return Direction, R
-
-    
-    # rework this function later
-    # return the value of taking an action in state S                                # qpi(s,a)                                                  
-    # (move snake clone and manually check score)
-    #  Action Value (Q):               Q(s,a) = E[R + γV(s')]
-    def GetActionValue(self, snake_copy): #get the direction
-        # returns the future reward of next state
-        Q_Table_Right, Q_Table_Left, Q_Table_Straight = 0,0,0
-
-        #Get Straight, Right, and Left
-        GoLeft = self.LocalToGlobalDir("left")
-        GoRight = self.LocalToGlobalDir("right")
-        GoStraight = self.LocalToGlobalDir("straight")
-
-
-
-        #Get Action Values in all 3 directions    
-        Q_Table_Left = self.GetStateValue(moveSnake(snake_copy,GoLeft))
-        Q_Table_Right = self.GetStateValue(moveSnake(snake_copy, GoRight))
-        Q_Table_Straight = self.GetStateValue(moveSnake(snake_copy,GoStraight))
-
-
-        ActionValueList = []  #store all fo the action values in a list
-
-        for left, right, straight in zip(Q_Table_Left, Q_Table_Right, Q_Table_Straight):
-            ActionValueList.append(self.__class__.SA_Pair(left,right,straight))
-        return ActionValueList
-
-    # #does reward after moving snake
-    def GetNextReward(self,snake_copy):
-        apple = self.appleHistory[-1] #get current apple location
-        
-        if hasEaten(snake_copy, apple):    #eats
-            return 10
-        elif collisionCheck(snake_copy): #death
-            return -10
-        else:
-            return 0                #doesn't eat or die
-
-                   
-
-        #  Q(s,a) = Q(s,a) + α[vpi(s) - Q(s,a)]
-    
-
-    # prompt i used for algorithms I guess or maybe just while planning?
-    # New algorithm plan:
-        # 1. make it so that the huristic is put on a huristicList and then keyed acordeingly. 
-        # 2. after htat , what you need to do is add huristicKeyList to the getStateValue funciton
-        # 3. lastly, what is fix the update rule
-                # goal: 1 table many keys :) -> much simpler code. 
-        # 4. make a load balancer function using the baysian approach. 
-
-
-    #get all keys for this time step -- I coded this 
-    def GetKeyList(self, snake):
-        keyList = []        
-        keyList.append((tuple(snake), tuple(self.appleHistory[-1]), snake[0]))        #snake body position
-        keyList.append((self.GetHeadToTailDistance(snake), self.scoreHistory[-1]))  #head to tail distance
-        return keyList
-
-    # originally ai written but logic changed to generated by me
-    def getTestWeights(self):
-        #new code
-        rng = np.random.default_rng()
-
-        # take new weights and take the difference between old and new weights. 
-        # take that difference and scale it by alpha
-        # the new number is the weights
-
-        # Generates 5 genuinely random weights that sum to 1.0
-        weights_generator = rng.dirichlet(np.ones(len(self.huristicWeightList)))
-        random_weight_list = weights_generator.tolist()
-
-        outputWeights = []
-        # weight step size is:
-        for random, current_weight in zip(random_weight_list, self.huristicWeightList):
-
-            difference = random - current_weight
-
-            new_weight = current_weight + (self.weightDecayRate * difference)
-
-            outputWeights.append(new_weight)
-
-        self.canidateWeightList =  outputWeights.copy()
-            # (1-current_weight) # the current weight distnce to zero
-# give weight that percentage increase and put new sample in that location
-        
-            # -random
-
-
-
-        # weight_generator = rng.dirichlet(np.ones(len(self.huristicWeightList)))
-        # self.canidateWeightList = weights_generator.tolist()
-
-
-
-
-
-
-        # huristic weight list is the weight list that was for huristics
-        # current_weights = self.huristicWeightList.copy()
-        return self.canidateWeightList
-
-    # converted AI generated function into my own -- wrote this code
-    def setNextWeights(self):
-        chosenWeights = []
-        for canWeight, nonCanWeight in zip(self.canidateWeightList, self.huristicWeightList):
-            if self.canidateWeightScoreAvg > self.currentWeightScoreAvg: #take a step to improve output
-                chosenWeights.append(nonCanWeight + self.weightStepSize * (canWeight - nonCanWeight))
-            else:
-                chosenWeights.append(nonCanWeight) #don't take a step
-        self.weightStepSize = self.weightStepSize * self.weightDecayRate #decay the weights
-        return chosenWeights
-    
-    # version 3
-    def getDirection(self):
-        #task list:
-        # 1. simplify the living shit out fo this algroithm
-        # 2. add a second q table to make it double q learning
-        # if(self.stepCount == 0):
-
-        # Guard: return default direction if history is empty (first tick)
-        if not self.snakeHistory or not self.snakeHistory[-1] or not self.directionHistory:
-            raise RuntimeError("getDirection called with empty history in qlearning if goes off remove this line from q learning or investigate")
-            return (0, 1)
-
-
-        #set params needed
-        R = 0
-        snake = self.snakeHistory[-1]
-        
-        if(len(self.keyList) != 0):
-            self.keyList.clear() #remove old keys                                          #this stores the 
-        self.keyList = self.GetKeyList(snake) #(tuple(snake), tuple(self.appleHistory[-1]), snake[0])
-
-
-
-        self.GetStateValue(snake)  ##populate q table + returns value of state in chosen direction (left right or straight)
-
-
-
-        #initialize weigths to all the same value summing to 1 for first itteration
-        if len(self.huristicWeightList) == 0:
-            for i in range(len(self.keyList)):
-                self.huristicWeightList.append(1/len(self.keyList))#make every huristic weighted evenly at start
-
-        weightList = None
-        
-        if not self.weightUpdate:        #weight update step
-            weightList = self.huristicWeightList          
-        elif self.weightsTested == 0:    #test old weights    
-            weightList = self.huristicWeightList
-        else:                            #test new weights
-            if len(self.canidateWeightList) == 0:
-                self.getTestWeights()
-            weightList = self.canidateWeightList
-
-            
-        Local_direction = self.argMaxList(self.GetSafeMoves(), weightList)
-
-
-        # move the snake -- explore or exploit returns direction chosen
-        explore = random.randint(0,100)/100
-        if(explore < EPSILON):                              # explore
-            #get exploratory direction + new reward
-            # Local_direction = Direction
-            Direction, R = self.explore(snake)
-            Local_direction = self.GlobalToLocalDir(Direction)
-        else:                                               #exploit
-            Direction = self.LocalToGlobalDir(Local_direction)
-
-            #calculate total reward
-            R = self.GetNextReward(moveSnake(snake,Direction))
-
-            # Local_direction -> (left right or straight) (for next move)
-            Local_direction = self.GlobalToLocalDir(Direction)
-
-        #choose to update weights or the epochs
-        if not self.weightUpdate:
-            actionValueList = self.GetActionValue(snake)
-            QpiList = self.GetStateValue(snake, Local_direction)
-
-            for actionValue, Qpi, state_key in zip(actionValueList, QpiList, self.keyList):
-                if Local_direction == "right":
-                    self.Qtable[state_key].right = Qpi + 1 * (R + GAMMA * actionValue.right - Qpi)
-                elif Local_direction == "left":
-                    self.Qtable[state_key].left = Qpi + 1 * (R + GAMMA * actionValue.left - Qpi)
-                elif Local_direction == "straight":
-                    self.Qtable[state_key].straight = Qpi + 1 * (R + GAMMA * actionValue.straight - Qpi)
-        return Direction
-
-
-    #game over with weight adjustment algorithm update rules put in here
-    def gameOver(self):
-        episode_score = self.scoreHistory[-1] if self.scoreHistory else 0
-
-        # Add any end-of-game updates here (optional)
-        super().gameOver()  # Keeps parent's score logging and resetPlayer()
-
-        # update weight phase
-        if (not self.weightUpdate and self.gameTotal > 0 and self.gameTotal % 100 == 0):
-            self.weightUpdate = True
-            self.weightUpdateCounter = 0
-            self.weightsTested = 0
-        elif self.weightUpdate: #not in weight update phase
-
-            #calculate the canidate and current weight scores
-            self.weightUpdateCounter += 1
-            if self.weightsTested == 0:
-                self.currentWeightScoreAvg += episode_score
-            elif self.weightsTested == 1:
-                self.canidateWeightScoreAvg += episode_score
-
-
-
-            if self.weightUpdateCounter < self.weightUpdateGameTotal:
-                return
-
-            self.weightUpdateCounter = 0
-            if self.weightsTested == 0:
-                self.weightsTested = 1
-            else: 
-                #set the weights to 0
-                self.currentWeightScoreAvg = self.currentWeightScoreAvg / self.weightUpdateGameTotal
-                self.canidateWeightScoreAvg = self.canidateWeightScoreAvg / self.weightUpdateGameTotal
-
-                self.huristicWeightList = self.setNextWeights()
-                self.canidateWeightList = []
-
-                #reset the weights to 0
-                self.currentWeightScoreAvg = 0
-                self.canidateWeightScoreAvg = 0
-                self.weightUpdate = False
-                self.weightsTested = 0
-
-
-# 20 sewcs second 2000
