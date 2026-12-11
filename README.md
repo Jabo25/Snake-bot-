@@ -2,43 +2,57 @@
 I am creating a snake bot that uses a GUI control system with drop-down menus to switch up the graphing method of the project. I want to experiment with Q-learning, sarsa, deep q learning, and try to wire the fruit fly connectome  to play snake. 
 
 
+
 ## Start Demo 
 #(algorithm selection button doesn't do anything now) 
-Should run 100 rounds of snake. Pressing restart game should reset the snake game so that the speed can be changed. 
+Should run 10,000-100,000 rounds of snake 
 
-![Start demo](start_training.png)
+What the buttons do:
+**New agent:** resets the graphs and selects the agent type in the menu
+**Update params:** allows the user to update hyper parameters such as epsilon, gamma, and the number of games the agent can play mid training run.
+**Generate Comparisons:** this button runs comparisons.py on a different thread allowing the user to explore the snake agent types while the long graphs are rendering and not hinder the speed of the playground
+**Replay:** Replays the game of snake in the training
+**Replay Frequency:** Interval between games shows in the replay. only This parameter only updates when a new agent is generated. 
+**replay game ##** The user can select a game number such as game 1000 and type it in the box, when replay is clicked, it will replay the entire movement history of that exact snake game
+
+**Render speed:** This is a slider that allows the user to change the speed of the replay of the game.
+**Norm:** Allows the user to select l1,l2, or L infinity norm for snake agent. 
+Start training also resets the game board if you want to change board sizes. The hide gameplay button is also functional. 
+
+![Q-Learning Comparison](comparisons%20in%20readme/demo2.png)
+
 ---
 
 
 ### 1. `algorithms.py`
-My game loop is a nightmare and the next big thing I'm fixing. I initially coded it in pygame before realizing I couldn't embed pygame into tkinter because pygame and tkinter both wanted to hog the main OS thread; without multithreading, the pygame loop stops tkinter from refreshing. I spent a day converting the loop to run in tkinter. However, tkinter is a bottleneck and loops slowly. I plan on converting the loops to python and having a function that animates the states of the array for me. 
+This file stores the game loop. It was originally written in pygame, then moved to Tkinter, then the Tkinter was converted to normal python loops since I needed it to run on a separate thread to be fast. This resulted in some multi-threading complications which I fixed with AI. The majority of the code is my logic, but the spinning locks I made were replaced with actual python locks and keys stop_event.is_set(). My optimization choices increased the speed of code execution by over 10x and was worth it. 
 
-### 2. `comparisons.py`
-I splurged and made a gui, but to conform to the requirmentns, I am putting the comparisons in comparisons.py. Note that this entire file is vibe coded.  
-the prompt I used: <can you go into comparisons.py and put all of the graphs in comparisons.py so that when I run comparisons.py it graphs all of the necisary things. thanks. not sure what the best way to do it is but I am sure visualizaitons are important. the small ones should run first and I would go for around 1 million game cycles for each agent.>
-Second refinement prompt I used: <should be fore 1 million games and not 1 million movement decisions. would also be nice to have an animated graph to go with it for shits and giggles, but if the animation will take a long time don't do this thanks.>
+### 2. `comparisons.py`  
+I did make a gui, but I also have comparisons.py to conform to the requirements. The entire file in comparisons.py is vibe coded, but it runs 1 million games on each type of small snake algorithm with the exception of the fruit fly brain which I did not put in the prompt. It takes a decent amount of time to run and can be activated from the main snake window if needed. 
+![Greedy Baseline Comparison](comparisons%20in%20readme/comparison_results_greedy_baseline.png)
+![Modified Q-Learning Comparison](comparisons%20in%20readme/comparison_results_modified_q_learning.png)
+![Modified Q-Learning Weights Comparison](comparisons%20in%20readme/comparison_results_modified_q_learning_weights.png)
+![Q-Learning Comparison](comparisons%20in%20readme/comparison_results_q_learning.png)
 
-Also, for the agent that does modified q learning, have that one graph the actual change in the weights of each huristic over time. thanks. make it look nice.
-Run `python comparisons.py` to compare the greedy baseline, Q-learning, and
-Modified Q-learning for one million completed games each. The report plots
-score and survival-length trends, score distributions, and the Modified Q
-heuristic weights over completed games. Use `--games 100` for a quick run;
-the completed plots are saved as `comparison_results.png` and displayed.
-
-![Start demo](snake_graph.png)
 
 
 ### 3. `demo.py`  
 This file stores the GUI of my snake game. Pressing start training starts training. It also resets training right now. Still has some things that need adjusting, but these are quick fixes that will be separate from the main project. The biggest hurdle was setting up the GUI and embedding the graph. There is one bug that causes parts of the snake to not get animated during parts of the game, but it does not effect the physics of the game. 
+![Q-Learning Comparison](comparisons%20in%20readme/demo.png)
+![Q-Learning Comparison](comparisons%20in%20readme/demo3.png)
+
+
+
+
+
 
 
 ### 4. `problems.py`  
-
 Algorithm.py contains the agent object that controls the game. I wanted to set it up so that the agent had access to a bunch of game stats from the main file, and then, I could use inheritance to change the agent function. Ideally, I have the GUI spawn an agent and then pass the agent to the other file. There is a bug where when the apple is above the snake, the snake goes away from the apple before turning around and moving back towards the apple after it is made rational by running into a wall. 
 
-###Delete below this for later but good reference. 
-This file will contain the implementation of the problems you are solving with your AI algorithms.  
-- Ensure that the problems are clearly defined and modular, so the algorithms can be easily tested on each.  
-- For the **progress report**, this file should be fully implemented and require no major edits afterward.
+### 5. `fly_connectome_agent.py`  
+This file is what stores the fruit fly connectomb vibe coded portion of the project. At the moment, it appears something must have been deleted since it does not appear to do anything when I train the fruit fly on my computer.  It did work 2 weeks ago. 
+I wrote a portion about this in the project report. I am including this because I spent a day researching how the fruitfully worked and decided it would be too complicated for me to implement in the timeframe I was given. However, this prototype is pretty cool and shows that it does work. 
 
----
+### 6. `AI_functions.txt`  
+This stores a list of every function I wrote with pure AI. I used a decent amount of AI for things since I had to rewrite code so much due to multithreading and gui bugs. I also go more in depth on this in the report and in project report. 
