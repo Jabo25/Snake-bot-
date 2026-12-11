@@ -125,9 +125,9 @@ def stop_training():
     startedGameLoop = False
     return True
 
-
-# coded by me. 
+# coded by me.
 # refactored version with multithreading added to my original function with ai assistance 
+# dicts are the simplest way for this to work 
 def setScreenSize(force_new_agent=False):
     # Track training and replay state across calls
     global startedGameLoop, pauseAnimation, replay_generation
@@ -136,6 +136,9 @@ def setScreenSize(force_new_agent=False):
     # exit early if the thread could not stop safely
     if not stop_training():
         return
+
+    old_grid_size = sn.GRID_SIZE
+    old_agent = sn.agent
 
     # get grid sizes 
     if(grid_size.get() == "Small"):
@@ -146,29 +149,31 @@ def setScreenSize(force_new_agent=False):
         sn.GRID_SIZE = (20,20)
     if(grid_size.get() == "Extra Large"):
         sn.GRID_SIZE = (50,50)
-    sn.agent.norm = norm.get()
 
+    sn.st.GRID_SIZE = sn.GRID_SIZE
     selected_algorithm = training_algorithm.get()
-    old_grid_size = sn.GRID_SIZE
-    old_agent = sn.agent
-    new_agent = old_agent
-   
-   
-    if selected_algorithm == "Fruit Fly":
-        new_agent = sn.st.player()
-    if selected_algorithm == "Q-learining":
-        new_agent = sn.st.DoubleQlearning()
-    if selected_algorithm == "Distance Heuristic":
-        new_agent = sn.st.Qlearning()
+
+    # switched to dictionaries since it is the only thing that works for me
+    agent_types = {
+        "Q-learining": "Qlearning",
+        "Double Q-learning": "DoubleQlearning",
+        "Distance Heuristic": "player"
+    }
+
+    agent_classes = {
+        "Q-learining": sn.st.Qlearning,
+        "Double Q-learning": sn.st.DoubleQlearning,
+        "Distance Heuristic": sn.st.player
+    }
 
     agent_replaced = (force_new_agent
                       or sn.GRID_SIZE != old_grid_size
-                      or getattr(new_agent, "type", None) != getattr(old_agent, "type", None)
+                      or agent_types[selected_algorithm] != getattr(old_agent, "type", None)
                       )
 
-    # deals with multithreading things 
+    # deals with multithreading things and resets params
     if agent_replaced:
-        sn.agent = new_agent
+        sn.agent = agent_classes[selected_algorithm]()
         sn.score = 0
         sn.gamesPlayed = 0
         sn.gameTotal = 0
@@ -177,26 +182,26 @@ def setScreenSize(force_new_agent=False):
         sn.state = False
         sn.gameOver = False
         sn.reset = False
-
-        # Reset the HUD label and cancel any active replay
         sn.label.config(text="Score: 0 game total:0")
         pauseAnimation = True
         replay_generation += 1
         showGame.config(text="Replay")
 
-
+    sn.agent.norm = norm.get()
     if epochs.get() != "":
         sn.EPOCHS = int(epochs.get())
     if Gamma.get() != "":
-        sn.GAMMA = epochs.get()    
+        sn.GAMMA = float(Gamma.get())
     if Epsilon.get() != "":
-        sn.EPSILON = epochs.get()        
-    sn.SQUARE_SIZE = (sn.RESOLUTION[0]/(sn.GRID_SIZE[0]),sn.RESOLUTION[1]/(sn.GRID_SIZE[1])) #body seg size
-    sn.snake = [(sn.GRID_SIZE[0]/2, sn.GRID_SIZE[1]/2)]
-    sn.SPEED = Speed.get()
-    # gameOver = False
+        sn.EPSILON = float(Epsilon.get())
 
-    # Launch (or relaunch) the background training thread
+    sn.SQUARE_SIZE = (sn.RESOLUTION[0]/(sn.GRID_SIZE[0]),sn.RESOLUTION[1]/(sn.GRID_SIZE[1])) #body seg size
+
+    sn.snake = [(sn.GRID_SIZE[0]//2, sn.GRID_SIZE[1]//2)]
+    sn.direction = (0, 1)
+
+    # Restore selected game speed
+    sn.SPEED = Speed.get()
     start_training()
 
 
