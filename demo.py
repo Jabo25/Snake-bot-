@@ -381,261 +381,337 @@ def renderSnake(x,y, remove):
         # root.after(0, lambda: sn.label.config(text=f"Score: {sn.score} game total:{sn.gameTotal}"))
 
 # # 
+
+    # this replays a specific round of snake 
+def replayGame(canvas,game, *args, **kwargs):
+    canvas.delete("all")
+    sn.canvas_rects.clear()
+
+    # game = sn.agent.GameHistory[gameNumber - 1]  # targets a certain game
+    # snake_at_move = game["snake"][target_move_num - 1]  # index 1
+    # snake_at_move = game["snake"][target_move_num - 1]  # index 1
+    # apple_at_move = game["apple"][target_move_num - 1]  # index 1
+    # game = sn.agent.GameHistory[target_game_num - 1]  # index 2
+    for apple_position, snake_position in zip(game['apple'],game['snake']):
+            canvas.delete("all")
+            sn.canvas_rects.clear()
+            sn.apple = tuple(apple_position) 
+
+            # render snake
+            for x, y in snake_position:
+                renderSnake(x, y, False)
+                renderSnake(x, y, False)
+            canvas.update()
+            
+            # calculate the render speed 
+            delay_seconds = max(0.0, Speed.get() / 1000.0)
+            time.sleep(delay_seconds)
+                    
+                    
+                        
+                        
+            
+            
+            # count = min(len(game["snake"]), len(game["apple"]))
+            # for i in range(count):
+            #     current_snake = game["snake"][i]
+            #     if not current_snake:
+            #         continue
+
+
+
+
+        # # snake and apple position
+        # snake_at_move = game["snake"][target_move_num - 1]  # index 1
+        # apple_at_move = game["apple"][target_move_num - 1]  # index 1
+
+
+        # for game in sn.agent.GameHistory:
+        #     if game.empty:
+        #         continue
+        #     count = min(len(game["snake"]), len(game["apple"]))
+        #     for i in range(count):
+        #         current_snake = game["snake"][i]
+        #         if not current_snake:
+        #             continue
+
+        #         canvas.delete("all")
+        #         sn.canvas_rects.clear()
+        #         sn.apple = tuple(game["apple"][i])
+
+        #         for x, y in current_snake:
+        #             renderSnake(x, y, False)
+
+        #         canvas.update()
+        #         time.sleep(0.05)
+        
+
+
+
+
 def runAnimation(canvas, *args, **kwargs):
     canvas.delete("all")
     sn.canvas_rects.clear()
 
+    itter = 0
     for game in sn.agent.GameHistory:
-        if game.empty:
-            continue
-        count = min(len(game["snake"]), len(game["apple"]))
-        for i in range(count):
-            current_snake = game["snake"][i]
-            if not current_snake:
-                continue
+        replayGame(canvas, game)
+        itter = itter+1
+        print("game number: ", itter)
+        
 
-            canvas.delete("all")
-            sn.canvas_rects.clear()
-            sn.apple = tuple(game["apple"][i])
+        # for _, row in game.iterrows():
 
-            # for x, y in current_snake:
-                # renderSnake(x, y, False)
 
-            canvas.update()
-            time.sleep(0.05)
+        # count = min(len(game["snake"]), len(game["apple"]))
+        # for i in range(count):
+        #     current_snake = game["snake"][i]
+        #     if not current_snake:
+        #         continue
 
-def runAnimation(canvas, *args, **kwargs):
+        #     canvas.delete("all")
+        #     sn.canvas_rects.clear()
+        #     sn.apple = tuple(game["apple"][i])
 
-    
-    for game in sn.agent.GameHistory:
-        if game.empty:
-            continue
-        count = min(len(game["snake"]), len(game["apple"]))
-        for i in range(count):
-            current_snake = game["snake"][i]
-            if not current_snake:
-                continue
+        #     # for x, y in current_snake:
+        #     #     renderSnake(x, y, False)
 
-            canvas.delete("all")
-            sn.canvas_rects.clear()
-            sn.apple = tuple(game["apple"][i])
+        #     canvas.update()
+        #     time.sleep(0.05)
 
-            for x, y in current_snake:
-                renderSnake(x, y, False)
+# def runAnimation(canvas, *args, **kwargs):
 
-            ax, ay = sn.apple
-            # canvas.create_rectangle(
-            #     sn.SQUARE_SIZE[0] * ax,
-            #     sn.SQUARE_SIZE[1] * ay,
-            #     sn.SQUARE_SIZE[0] * (ax + 1),
-            #     sn.SQUARE_SIZE[1] * (ay + 1),
-            #     fill=sn.FOOD_COLOR,
-            # )
 
-            canvas.update()
-            time.sleep(0.0001)
+#     for game in sn.agent.GameHistory:
+#         if game.empty:
+#             continue
+#         count = min(len(game["snake"]), len(game["apple"]))
+#         for i in range(count):
+#             current_snake = game["snake"][i]
+#             if not current_snake:
+#                 continue
+
+#             canvas.delete("all")
+#             sn.canvas_rects.clear()
+#             sn.apple = tuple(game["apple"][i])
+
+#             for x, y in current_snake:
+#                 renderSnake(x, y, False)
+
+#             ax, ay = sn.apple
+#             # canvas.create_rectangle(
+#             #     sn.SQUARE_SIZE[0] * ax,
+#             #     sn.SQUARE_SIZE[1] * ay,
+#             #     sn.SQUARE_SIZE[0] * (ax + 1),
+#             #     sn.SQUARE_SIZE[1] * (ay + 1),
+#             #     fill=sn.FOOD_COLOR,
+#             # )
+
+#             canvas.update()
+#             time.sleep(0.0001)
+
+
 # AI-generated function mainly for prototype use
-# def runAnimation(
-#     canvas, game_number=None, step=0, frames=None, generation=None,
-#     game_interval=10,):
-#     global pauseAnimation, replay_generation
+def runAnimation(
+    canvas, game_number=None, step=0, frames=None, generation=None,
+    game_interval=10,):
+    global pauseAnimation, replay_generation
 
-#     if generation is None:
-#         generation = replay_generation
+    if generation is None:
+        generation = replay_generation
 
-#     if pauseAnimation or generation != replay_generation:
-#         return
+    if pauseAnimation or generation != replay_generation:
+        return
 
-#     if frames is None:
-#         frames = []
+    if frames is None:
+        frames = []
 
-#         def append_game(
-#             snake_history, apple_history, score_history, replay_game_total,
-#         ):
-#             count = min(
-#                 len(snake_history),
-#                 len(apple_history),
-#                 len(score_history),
-#             )
+        def append_game(
+            snake_history, apple_history, score_history, replay_game_total,
+        ):
+            count = min(
+                len(snake_history),
+                len(apple_history),
+                len(score_history),
+            )
 
-#             for index in range(count):
-#                 current_snake = snake_history[index]
+            for index in range(count):
+                current_snake = snake_history[index]
 
-#                 if not current_snake:
-#                     continue
+                if not current_snake:
+                    continue
 
-#                 frames.append(
-#                     (
-#                         tuple(tuple(segment) for segment in current_snake),
-#                         tuple(apple_history[index]),
-#                         score_history[index],
-#                         replay_game_total,
-#                     )
-#                 )
+                frames.append(
+                    (
+                        tuple(tuple(segment) for segment in current_snake),
+                        tuple(apple_history[index]),
+                        score_history[index],
+                        replay_game_total,
+                    )
+                )
 
-#         agent = sn.agent
+        agent = sn.agent
 
-#         training_active = (
-#             _game_loop_thread is not None
-#             and _game_loop_thread.is_alive()
-#             and sn.gameTotal < sn.EPOCHS
-#         )
+        training_active = (
+            _game_loop_thread is not None
+            and _game_loop_thread.is_alive()
+            and sn.gameTotal < sn.EPOCHS
+        )
 
-#         completed_games = tuple(agent.GameHistory)
+        completed_games = tuple(agent.GameHistory)
 
-#         if game_number is None:
-#             replay_games = [
-#                 (
-#                     list(game["snake"]),
-#                     list(game["apple"]),
-#                     list(game["score"]),
-#                     i + 1,
-#                 )
-#                 for i, game in enumerate(completed_games)
-#                 if not game.empty and (i + 1) % game_interval == 0
-#             ]
+        if game_number is None:
+            replay_games = [
+                (
+                    list(game["snake"]),
+                    list(game["apple"]),
+                    list(game["score"]),
+                    i + 1,
+                )
+                for i, game in enumerate(completed_games)
+                if not game.empty and (i + 1) % game_interval == 0
+            ]
 
-#         elif 0 <= game_number < len(completed_games):
-#             game = completed_games[game_number]
+        elif 0 <= game_number < len(completed_games):
+            game = completed_games[game_number]
 
-#             replay_games = (
-#                 [
-#                     (
-#                         list(game["snake"]),
-#                         list(game["apple"]),
-#                         list(game["score"]),
-#                         game_number + 1,
-#                     )
-#                 ]
-#                 if not game.empty
-#                 else []
-#             )
+            replay_games = (
+                [
+                    (
+                        list(game["snake"]),
+                        list(game["apple"]),
+                        list(game["score"]),
+                        game_number + 1,
+                    )
+                ]
+                if not game.empty
+                else []
+            )
 
-#         elif game_number == len(completed_games) and not training_active:
-#             replay_games = [
-#                 (
-#                     list(agent.snakeHistory),
-#                     list(agent.appleHistory),
-#                     list(agent.scoreHistory),
-#                     game_number + 1,
-#                 )
-#             ]
+        elif game_number == len(completed_games) and not training_active:
+            replay_games = [
+                (
+                    list(agent.snakeHistory),
+                    list(agent.appleHistory),
+                    list(agent.scoreHistory),
+                    game_number + 1,
+                )
+            ]
+        else:
+            replay_games = []
 
-#         else:
-#             replay_games = []
+        for game_data in replay_games:
+            append_game(*game_data)
 
-#         for game_data in replay_games:
-#             append_game(*game_data)
+    # Handle empty replay history
+    if not frames:
+        canvas.delete("all")
 
-#     # Handle empty replay history
-#     if not frames:
-#         canvas.delete("all")
+        if game_number is None:
+            empty_history_message = (
+                f"No completed games at the {game_interval}-game interval yet"
+                if training_active
+                else f"No games match the {game_interval}-game interval"
+            )
+        else:
+            empty_history_message = (
+                "The selected game is not completed yet"
+                if training_active
+                else "The selected game is not available in history"
+            )
 
-#         if game_number is None:
-#             empty_history_message = (
-#                 f"No completed games at the {game_interval}-game interval yet"
-#                 if training_active
-#                 else f"No games match the {game_interval}-game interval"
-#             )
-#         else:
-#             empty_history_message = (
-#                 "The selected game is not completed yet"
-#                 if training_active
-#                 else "The selected game is not available in history"
-#             )
+        canvas.create_text(
+            (canvas.winfo_width() or 600) / 2,
+            (canvas.winfo_height() or 600) / 2,
+            text=empty_history_message,
+            fill="white",
+        )
 
-#         canvas.create_text(
-#             (canvas.winfo_width() or 600) / 2,
-#             (canvas.winfo_height() or 600) / 2,
-#             text=empty_history_message,
-#             fill="white",
-#         )
+        pauseAnimation = True
+        showGame.config(text="Replay")
+        return
 
-#         pauseAnimation = True
-#         showGame.config(text="Replay")
-#         return
+    # Handle replay completion
+    if step >= len(frames):
+        canvas.create_text(
+            (canvas.winfo_width() or 600) / 2,
+            (canvas.winfo_height() or 600) / 2,
+            text="Replay Complete",
+            fill="white",
+            font=("Arial", 12),
+        )
 
-#     # Handle replay completion
-#     if step >= len(frames):
-#         canvas.create_text(
-#             (canvas.winfo_width() or 600) / 2,
-#             (canvas.winfo_height() or 600) / 2,
-#             text="Replay Complete",
-#             fill="white",
-#             font=("Arial", 12),
-#         )
+        pauseAnimation = True
+        showGame.config(text="Replay")
+        return
 
-#         pauseAnimation = True
-#         showGame.config(text="Replay")
-#         return
+    # Retrieve the current frame
+    current_snake, apple, replay_score, replay_game_total = frames[step]
 
-#     # Retrieve the current frame
-#     current_snake, apple, replay_score, replay_game_total = frames[step]
+    sn.label.config(
+        text=f"Score: {replay_score} game total:{replay_game_total}"
+    )
 
-#     sn.label.config(
-#         text=f"Score: {replay_score} game total:{replay_game_total}"
-#     )
+    # Clear previous frame
+    canvas.delete("all")
+    sn.canvas_rects.clear()
 
-#     # Clear previous frame
-#     canvas.delete("all")
-#     sn.canvas_rects.clear()
+    # Set current apple so renderSnake can access it
+    sn.apple = apple
 
-#     # Set current apple so renderSnake can access it
-#     sn.apple = apple
+    # Draw snake using your existing renderSnake function
+    for x, y in current_snake:
+        renderSnake(x, y, False)
 
-#     # Draw snake using your existing renderSnake function
-#     for x, y in current_snake:
-#         renderSnake(x, y, False)
+    # Draw apple separately
+    size_x, size_y = sn.SQUARE_SIZE
+    apple_x, apple_y = apple
 
-#     # Draw apple separately
-#     size_x, size_y = sn.SQUARE_SIZE
-#     apple_x, apple_y = apple
+    canvas.create_rectangle(
+        apple_x * size_x,
+        apple_y * size_y,
+        (apple_x + 1) * size_x,
+        (apple_y + 1) * size_y,
+        fill=sn.FOOD_COLOR,
+        outline="black",
+    )
 
-#     canvas.create_rectangle(
-#         apple_x * size_x,
-#         apple_y * size_y,
-#         (apple_x + 1) * size_x,
-#         (apple_y + 1) * size_y,
-#         fill=sn.FOOD_COLOR,
-#         outline="black",
-#     )
+    # Schedule the next frame
+    if step + 1 < len(frames):
+        delay = Speed.get()
 
-#     # Schedule the next frame
-#     if step + 1 < len(frames):
-#         delay = Speed.get()
+        if frames[step + 1][3] != replay_game_total:
+            delay *= 4
 
-#         if frames[step + 1][3] != replay_game_total:
-#             delay *= 4
+        canvas.after(
+            delay,
+            lambda s=step + 1, saved_frames=frames, g=game_number, r=generation:
+                runAnimation(
+                    canvas, g, s, saved_frames, r,
+                    game_interval=game_interval,
+                ),
+        )
 
-#         canvas.after(
-#             delay,
-#             lambda s=step + 1, saved_frames=frames, g=game_number, r=generation:
-#                 runAnimation(
-#                     canvas, g, s, saved_frames, r,
-#                     game_interval=game_interval,
-#                 ),
-#         )
+    else:
+        def show_replay_complete():
+            global pauseAnimation
 
-#     else:
-#         def show_replay_complete():
-#             global pauseAnimation
+            if generation == replay_generation and not pauseAnimation:
+                canvas.create_text(
+                    (canvas.winfo_width() or 600) / 2,
+                    (canvas.winfo_height() or 600) / 2,
+                    text="Replay Complete",
+                    fill="white",
+                    font=("Arial", 12),
+                )
 
-#             if generation == replay_generation and not pauseAnimation:
-#                 canvas.create_text(
-#                     (canvas.winfo_width() or 600) / 2,
-#                     (canvas.winfo_height() or 600) / 2,
-#                     text="Replay Complete",
-#                     fill="white",
-#                     font=("Arial", 12),
-#                 )
+                pauseAnimation = True
+                showGame.config(text="Replay")
 
-#                 pauseAnimation = True
-#                 showGame.config(text="Replay")
-
-#         canvas.after(
-#             Speed.get(),
-#             show_replay_complete,
-#         )
+        canvas.after(
+            Speed.get(),
+            show_replay_complete,
+        )
 
 
 # def runAnimation(
