@@ -102,9 +102,9 @@ def moving_average(average_width, list):
     return moving_average.copy()
 
 
-DistanceHeuristic_scores_MA =  moving_average(1000, DistanceHeuristic_scores)
-qlearning_scores_MA =  moving_average(1000, qlearning_scores)
-DoubleQlearning_scores_MA =  moving_average(1000, DoubleQlearning_scores)
+DistanceHeuristic_scores_MA =  moving_average(1000000, DistanceHeuristic_scores)
+qlearning_scores_MA =  moving_average(1000000, qlearning_scores)
+DoubleQlearning_scores_MA =  moving_average(1000000, DoubleQlearning_scores)
 
 
 
