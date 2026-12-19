@@ -1,0 +1,1 @@
+Excluded from this chronological export because comparison_actions.csv is multi-GB. Original file lived in the source history (e.g., ad3efc0) and was later ignored via 6571d8f.
